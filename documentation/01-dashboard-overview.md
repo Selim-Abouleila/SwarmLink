@@ -8,6 +8,14 @@ The first version has been tested with one real TurtleBot3 Burger. The project i
 
 The normal dashboard uses real robot readings. There is also a separate demo mode for testing with simulated data.
 
+## Dashboard screenshot
+
+![SwarmLink dashboard in live mode, waiting for robot readings](images/dashboard-live.jpg)
+
+Captured on 11 December 2026 in live mode. No robot readings had arrived, so the dashboard shows zero events and waits for sensor data. No demo data was used. The dashboard was shut down after capture.
+
+[Open the full-page screenshot](images/dashboard-live-full.jpg) to see the position, LiDAR, motion, event, and experiment panels.
+
 ## What appears on the dashboard
 
 - Battery level and movement speed.

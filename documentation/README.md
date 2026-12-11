@@ -2,6 +2,8 @@
 
 Start with [Document 01](01-dashboard-overview.md) for a simple explanation of the first dashboard version and the scripts behind it.
 
+It includes a [dashboard preview](images/dashboard-live.jpg) and a [full-page screenshot](images/dashboard-live-full.jpg), captured in live mode on 11 December 2026 while waiting for robot data. No demo data was added.
+
 - [Document 02 - Live robot guide](02-live-robot-guide.md): start and stop the dashboard, use its controls, and connect on another network.
 - [Document 03 - Robot setup](03-robot-setup.md): manual setup and checks for four robots.
 - [Document 04 - Data contract](04-data-contract.md): message fields, units, and validation rules.

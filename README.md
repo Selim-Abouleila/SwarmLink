@@ -6,6 +6,10 @@ SwarmLink is our robotics project for a fleet of at least four robots. The data 
 
 The first version works with one real TurtleBot3 Burger. It shows battery level, speed, odometry, LiDAR, connection status, and data quality. Testing four physical robots together is the next step.
 
+![SwarmLink live dashboard waiting for robot readings](documentation/images/dashboard-live.jpg)
+
+Live-mode screenshot from 11 December 2026. No robot readings had arrived; no demo data was used. [View the full dashboard screenshot](documentation/images/dashboard-live-full.jpg) or read [Document 01](documentation/01-dashboard-overview.md).
+
 ## Open the dashboard
 
 On the configured Windows laptop, open **[Start Dashboard.exe](data-engineering/Start%20Dashboard.exe)** from the `data-engineering` folder. Connect the laptop and prepared robots to the same reachable Wi-Fi network. Use the red **Shut down dashboard** button when finished.
