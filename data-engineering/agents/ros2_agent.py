@@ -27,6 +27,17 @@ def battery_percent(value, scale="fraction"):
     return value * (100 if scale == "fraction" else 1) if value is not None and 0 <= value <= maximum else None
 
 
+def world_pose(x, y, yaw, origin):
+    """Pose d'odométrie -> pose dans le repère commun. `origin` = (x, y, yaw) du point de départ du robot.
+
+    Gazebo démarre l'odométrie à zéro au point d'apparition ; sans cette correction, 5 robots
+    apparaissent tous au même endroit sur le dashboard.
+    """
+    ox, oy, oyaw = origin
+    c, s = math.cos(oyaw), math.sin(oyaw)
+    return ox + c * x - s * y, oy + s * x + c * y, math.atan2(math.sin(oyaw + yaw), math.cos(oyaw + yaw))
+
+
 def scan_payload(message, max_rays: int):
     """Retain a uniformly sampled scan, with the corresponding angular increment."""
     stride = max(1, math.ceil(len(message.ranges) / max_rays))
@@ -54,6 +65,9 @@ def main():
     parser.add_argument("--odom-topic", default="/odom")
     parser.add_argument("--scan-topic", default="/scan")
     parser.add_argument("--battery-topic", default="/battery_state")
+    parser.add_argument("--map-id", help="Identifiant du repère commun (ex. gazebo-arena) ; à n'utiliser que si le repère est réellement partagé")
+    parser.add_argument("--origin", nargs=3, type=float, metavar=("X", "Y", "YAW"), default=(0.0, 0.0, 0.0),
+                        help="Pose de départ du robot dans le repère commun (utilisée avec --map-id)")
     parser.add_argument("--battery-scale", choices=("fraction", "percent"), default="fraction",
                         help="Use percent for TurtleBot drivers that publish 0..100 instead of the ROS-standard 0..1")
     parser.add_argument("--outbox", type=Path, default=Path.home() / ".local/state/swarmlink/outbox.sqlite")
@@ -96,7 +110,11 @@ def main():
                 q, p = msg.pose.pose.orientation, msg.pose.pose.position
                 yaw = math.atan2(2 * (q.w*q.z + q.x*q.y), 1 - 2 * (q.y*q.y + q.z*q.z))
                 if all(math.isfinite(v) for v in (p.x, p.y, yaw)):
-                    payload["pose"] = {"x_m": p.x, "y_m": p.y, "yaw_rad": yaw, "frame_id": args.robot_id + "/" + (msg.header.frame_id or "odom"), "map_id": None}
+                    if args.map_id:
+                        x, y, yaw = world_pose(p.x, p.y, yaw, args.origin)
+                        payload["pose"] = {"x_m": x, "y_m": y, "yaw_rad": yaw, "frame_id": args.map_id, "map_id": args.map_id}
+                    else:
+                        payload["pose"] = {"x_m": p.x, "y_m": p.y, "yaw_rad": yaw, "frame_id": args.robot_id + "/" + (msg.header.frame_id or "odom"), "map_id": None}
                 payload.update(linear_m_s=finite(msg.twist.twist.linear.x), angular_rad_s=finite(msg.twist.twist.angular.z))
             if "scan" in fresh:
                 payload["scan"] = scan_payload(fresh["scan"], args.max_rays)
