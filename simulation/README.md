@@ -16,6 +16,29 @@ Deux niveaux, **le même code d'essaim** (`swarmlink_sim/core/`) :
 - **Dashboard** : télémétrie (pose dans le repère commun `gazebo-arena`, lidar) + événements `message_sent/received`,
   `fault_*`, `recovered`, `decision` conformes au contrat de `data-engineering`.
 
+## Installations
+
+# ROS2 Jazzy
+```bash
+export ROS_APT_SOURCE_VERSION=$(curl -s https://api.github.com/repos/ros-infrastructure/ros-apt-source/releases/latest | grep -F "tag_name" | awk -F\" '{print $4}')
+curl -L -o /tmp/ros2-apt-source.deb "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ROS_APT_SOURCE_VERSION}/ros2-apt-source_${ROS_APT_SOURCE_VERSION}.$(. /etc/os-release && echo ${UBUNTU_CODENAME:-${VERSION_CODENAME}})_all.deb"
+sudo dpkg -i /tmp/ros2-apt-source.deb
+```
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y ros-jazzy-desktop ros-dev-tools
+```
+
+# Gazebo
+```bash
+sudo apt install -y ros-jazzy-ros-gz
+```
+
+# TurtleBot3
+```bash
+sudo apt install -y ros-jazzy-turtlebot3 ros-jazzy-turtlebot3-msgs ros-jazzy-turtlebot3-gazebo
+```
+
 ## Installation (WSL2 Ubuntu 24.04, ROS 2 Jazzy et Gazebo déjà installés)
 ```bash
 cd ~/SwarmLink                                   # le dépôt, avec ce dossier simulation/
