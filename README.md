@@ -35,10 +35,13 @@ Click a document title to open it on GitHub.
 | 05 | [Operations](documentation/05-operations.md) | Storage, exports, retries, recovery, and troubleshooting. |
 | 06 | [Validation](documentation/06-validation.md) | Automated checks, physical tests, and remaining checks. |
 | 07 | [Set up a new robot](documentation/07-new-robot-setup.md) | Ethernet, Wi-Fi, or USB setup with the guided launcher. |
+| 08 | [How the swarm works](documentation/08-swarm-simulation.md) | Patrol, gather, scatter and a quick test without Gazebo. |
+| 09 | [Run Gazebo with SwarmLink](documentation/09-run-gazebo.md) | Start five simulated robots and see them on the dashboard. |
+| 10 | [Read the simulation dashboard](documentation/10-simulation-dashboard.md) | Read the shared map and test what happens when a robot stops. |
 
 ## Project folders
 
 - [data-engineering](data-engineering/README.md): robot agent, collector, dashboard, launcher, and tests.
 - [documentation](documentation/README.md): the numbered project guides.
 - [documentation/images](documentation/images/): the [green SwarmLink logo](documentation/images/swarmlink-logo.png) and its generation prompt.
-- `simulation/`: reserved for the team's simulation work.
+- [simulation](simulation/README.md) contains the 2D simulator and the Gazebo swarm.
