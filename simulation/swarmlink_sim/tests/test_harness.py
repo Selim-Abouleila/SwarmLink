@@ -1,7 +1,22 @@
 """Scénarios complets dans le mini-simulateur (sans ROS)."""
 import re
 
-from swarmlink_sim import harness
+from swarmlink_sim import gz_models, harness
+from swarmlink_sim.core.controller import SwarmParams
+
+
+def test_default_start_matches_gazebo():
+    for count in range(2, 9):
+        sim = harness.Simulation(count)
+        poses = [(r.pose.x, r.pose.y, r.pose.yaw) for r in sim.robots.values()]
+        assert poses == gz_models.spawn_poses(count)
+        assert all(yaw == 0.0 for _, _, yaw in poses)
+        assert all(r.agent.params.max_v == 0.15 for r in sim.robots.values())
+
+
+def test_custom_speed_limit_is_preserved():
+    sim = harness.Simulation(2, params=SwarmParams(max_v=0.1))
+    assert all(r.agent.params.max_v == 0.1 for r in sim.robots.values())
 
 
 def test_five_robots_no_collision_and_keep_together():

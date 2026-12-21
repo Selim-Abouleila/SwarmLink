@@ -18,6 +18,7 @@ from .core.agent import SwarmAgent
 from .core.controller import SwarmParams, scan_to_body_points
 from .core.geometry import Pose2D
 from .core.radio import RadioChannel
+from .gz_models import spawn_poses
 from .world import World
 
 ROBOT_RADIUS = 0.105
@@ -97,6 +98,7 @@ def _spawn(n, seed, waypoints, params, world, layout):
     rng = random.Random(seed)
     ids = [f"robot-{i:02d}" for i in range(1, n + 1)]
     wps = waypoints or default_waypoints()
+    poses = spawn_poses(n)
     robots = {}
     placed: list[tuple[float, float]] = []
     for i, rid in enumerate(ids):
@@ -108,7 +110,7 @@ def _spawn(n, seed, waypoints, params, world, layout):
             placed.append((x, y))
             pose = Pose2D(x, y, rng.uniform(-math.pi, math.pi))
         else:  # colonne à gauche, tournée vers l'est
-            pose = Pose2D(-3.4 + 0.3 * (i % 2), -1.0 + 0.5 * i, rng.uniform(-0.3, 0.3))
+            pose = Pose2D(*poses[i])
         robots[rid] = SimRobot(rid, pose, SwarmAgent(rid, ids, wps, params))
     return robots
 

@@ -15,7 +15,7 @@ LIDAR_OFFSET_X = -0.032  # le LDS-01 du Burger est 3,2 cm derrière le centre
 
 @dataclass
 class SwarmParams:
-    max_v: float = 0.18          # m/s  (le Burger peut 0,22)
+    max_v: float = 0.15          # m/s  (le Burger peut 0,22)
     max_w: float = 1.8           # rad/s (le Burger peut 2,84)
     k_heading: float = 2.2
     sep_radius: float = 0.70
@@ -44,7 +44,7 @@ class SwarmParams:
     scatter_gain: float = 1.4
     search_delay_s: float = 6.0      # attente avant d'envoyer un éclaireur chercher les robots manquants
     search_max_s: float = 400.0      # on abandonne la recherche après ce délai
-    search_speed: float = 0.7        # fraction de max_v
+    search_speed: float = 0.84       # fraction de max_v pour garder l'éclaireur à 0,126 m/s par défaut
 
 
 @dataclass(frozen=True)
