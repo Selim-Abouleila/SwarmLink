@@ -59,6 +59,8 @@ class SimRobot:
         self.v = self.w = 0.0
         self.cmd_v = self.cmd_w = 0.0
         self.scan_points: list = []
+        self.ranges: list[float] = []
+        self.scan_time = 0.0
         self.trail: list[tuple[float, float]] = []
 
     def step(self, dt: float):
@@ -91,18 +93,10 @@ def default_waypoints():
     return [(-2.6, -1.8), (2.6, -1.8), (2.6, 1.8), (-2.6, 1.8)]
 
 
-def run(n: int = 5, duration: float = 180.0, seed: int = 0, waypoints=None, params: SwarmParams | None = None,
-        radio: RadioChannel | None = None, faults: list[tuple[float, float | None, str]] | None = None,
-        world: World | None = None, layout: str = "column", modes: list | None = None) -> Result:
-    """`faults` : liste de (t_panne, t_reprise|None, robot_id).
-    `modes` : liste de (t, mode, point|None, cibles|None) ; cibles=None -> tous les robots reçoivent l'ordre
-    (sinon seulement ceux listés : les autres l'apprennent par les balises).
-    `layout` : "column" (départ en colonne) ou "scattered" (positions aléatoires libres)."""
-    world = world or World()
-    rng, nprng = random.Random(seed), np.random.default_rng(seed)
+def _spawn(n, seed, waypoints, params, world, layout):
+    rng = random.Random(seed)
     ids = [f"robot-{i:02d}" for i in range(1, n + 1)]
     wps = waypoints or default_waypoints()
-    radio = radio or RadioChannel(seed=seed)
     robots = {}
     placed: list[tuple[float, float]] = []
     for i, rid in enumerate(ids):
@@ -116,44 +110,45 @@ def run(n: int = 5, duration: float = 180.0, seed: int = 0, waypoints=None, para
         else:  # colonne à gauche, tournée vers l'est
             pose = Pose2D(-3.4 + 0.3 * (i % 2), -1.0 + 0.5 * i, rng.uniform(-0.3, 0.3))
         robots[rid] = SimRobot(rid, pose, SwarmAgent(rid, ids, wps, params))
-    pending_modes = sorted(modes or [], key=lambda m: m[0])
-    series: list = []
-    queue: list = []
-    counter = 0
-    events: list = []
-    leaders: list = []
-    collisions, in_contact = 0, set()
-    min_rr, min_ro, max_spread = math.inf, math.inf, 0.0
-    spread_sum, spread_n = 0.0, 0
-    pending = sorted(faults or [])
-    schedule = []
-    for t0, t1, rid in pending:
-        schedule.append((t0, "inject", rid))
-        if t1 is not None:
-            schedule.append((t1, "recover", rid))
-    schedule.sort()
-    steps = int(duration / DT)
-    for k in range(steps):
-        now = k * DT
-        while pending_modes and pending_modes[0][0] <= now:
-            _, mode, point, targets = pending_modes.pop(0)
-            seq = int(now) + 1000
-            for r in robots.values():
-                if targets is None or r.id in targets:
-                    for ev in r.agent.set_mode(mode, seq, point):
-                        events.append((now, r.id, *ev))
-        while schedule and schedule[0][0] <= now:
-            _, action, rid = schedule.pop(0)
-            r = robots[rid]
-            if action == "inject":
-                fid = f"crash-{rid}-{int(now)}"
-                for other in robots.values():
-                    other.agent.label_fault(rid, fid)
-                for ev in r.agent.inject(fid, "harness"):
-                    events.append((now, rid, *ev))
-            else:
-                for ev in r.agent.recover():
-                    events.append((now, rid, *ev))
+    return robots
+
+
+class Simulation:
+    """One shared simulation loop. Only the offline runner keeps a full history."""
+
+    def __init__(self, n, seed=0, waypoints=None, params=None, radio=None, world=None, layout="column"):
+        self.world = world or World()
+        self.robots = _spawn(n, seed, waypoints, params, self.world, layout)
+        self.radio = radio or RadioChannel(seed=seed)
+        self.rng = np.random.default_rng(seed)
+        self.queue = []
+        self.counter = 0
+        self.ticks = 0
+
+    @property
+    def now(self) -> float:
+        return self.ticks * DT
+
+    def set_mode(self, mode, seq, point=None, targets=None):
+        events = []
+        for r in self.robots.values():
+            if targets is None or r.id in targets:
+                for ev in r.agent.set_mode(mode, seq, point):
+                    events.append((self.now, r.id, *ev))
+        return events
+
+    def crash(self, rid, fault_id):
+        for other in self.robots.values():
+            other.agent.label_fault(rid, fault_id)
+        return [(self.now, rid, *ev) for ev in self.robots[rid].agent.inject(fault_id, "harness")]
+
+    def recover(self, rid):
+        return [(self.now, rid, *ev) for ev in self.robots[rid].agent.recover()]
+
+    def step(self):
+        k, now = self.ticks, self.now
+        robots, queue = self.robots, self.queue
+        events, leaders = [], []
         while queue and queue[0][0] <= now:
             _, _, rid, msg = heapq.heappop(queue)
             for ev in robots[rid].agent.receive(msg, now):
@@ -161,8 +156,9 @@ def run(n: int = 5, duration: float = 180.0, seed: int = 0, waypoints=None, para
         if k % int(LIDAR_DT / DT) == 0:
             for r in robots.values():
                 others = [(o.pose.x, o.pose.y) for o in robots.values() if o is not r]
-                ranges = raycast((r.pose.x, r.pose.y), r.pose.yaw, world, others, nprng)
-                r.scan_points = scan_to_body_points(ranges, 0.0, 2 * math.pi / N_RAYS, RANGE_MIN, RANGE_MAX)
+                r.ranges = raycast((r.pose.x, r.pose.y), r.pose.yaw, self.world, others, self.rng)
+                r.scan_time = now
+                r.scan_points = scan_to_body_points(r.ranges, 0.0, 2 * math.pi / N_RAYS, RANGE_MIN, RANGE_MAX)
         if k % int(CONTROL_DT / DT) == 0:
             for r in robots.values():
                 before = r.agent.leader
@@ -181,12 +177,55 @@ def run(n: int = 5, duration: float = 180.0, seed: int = 0, waypoints=None, para
                 for ev in evs:
                     events.append((now, r.id, *ev))
                 recv = {o.id: (o.pose.x, o.pose.y) for o in robots.values() if o is not r}
-                for d in radio.route((r.pose.x, r.pose.y), recv, now):
-                    counter += 1
-                    heapq.heappush(queue, (d.deliver_at, counter, d.receiver, protocol.decode(protocol.encode(msg))))
+                for d in self.radio.route((r.pose.x, r.pose.y), recv, now):
+                    self.counter += 1
+                    heapq.heappush(queue, (d.deliver_at, self.counter, d.receiver, protocol.decode(protocol.encode(msg))))
         for r in robots.values():
             r.step(DT)
-            if k % 4 == 0:
+        self.ticks += 1
+        return events, leaders
+
+
+def run(n: int = 5, duration: float = 180.0, seed: int = 0, waypoints=None, params: SwarmParams | None = None,
+        radio: RadioChannel | None = None, faults: list[tuple[float, float | None, str]] | None = None,
+        world: World | None = None, layout: str = "column", modes: list | None = None) -> Result:
+    """`faults` : liste de (t_panne, t_reprise|None, robot_id).
+    `modes` : liste de (t, mode, point|None, cibles|None) ; cibles=None -> tous les robots reçoivent l'ordre
+    (sinon seulement ceux listés : les autres l'apprennent par les balises).
+    `layout` : "column" (départ en colonne) ou "scattered" (positions aléatoires libres)."""
+    sim = Simulation(n, seed, waypoints, params, radio, world, layout)
+    robots, world, radio = sim.robots, sim.world, sim.radio
+    pending_modes = sorted(modes or [], key=lambda m: m[0])
+    series: list = []
+    events: list = []
+    leaders: list = []
+    collisions, in_contact = 0, set()
+    min_rr, min_ro, max_spread = math.inf, math.inf, 0.0
+    spread_sum, spread_n = 0.0, 0
+    pending = sorted(faults or [])
+    schedule = []
+    for t0, t1, rid in pending:
+        schedule.append((t0, "inject", rid))
+        if t1 is not None:
+            schedule.append((t1, "recover", rid))
+    schedule.sort()
+    steps = int(duration / DT)
+    for k in range(steps):
+        now = sim.now
+        while pending_modes and pending_modes[0][0] <= now:
+            _, mode, point, targets = pending_modes.pop(0)
+            events.extend(sim.set_mode(mode, int(now) + 1000, point, targets))
+        while schedule and schedule[0][0] <= now:
+            _, action, rid = schedule.pop(0)
+            if action == "inject":
+                events.extend(sim.crash(rid, f"crash-{rid}-{int(now)}"))
+            else:
+                events.extend(sim.recover(rid))
+        step_events, changes = sim.step()
+        events.extend(step_events)
+        leaders.extend(changes)
+        if k % 4 == 0:
+            for r in robots.values():
                 r.trail.append((r.pose.x, r.pose.y))
         # métriques
         rl = list(robots.values())

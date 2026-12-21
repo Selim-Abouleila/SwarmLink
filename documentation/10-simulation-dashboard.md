@@ -1,8 +1,8 @@
 # Document 10 - Read the simulation dashboard
 
-After you [start Gazebo](09-run-gazebo.md), each simulated robot sends its position, direction, speed and LiDAR readings to SwarmLink twice a second. Battery stays blank because the simulation sends no battery readings.
+Select **Simulation**. Choose [Local 2D](11-local-simulation.md) to run the robots here or [External Gazebo](09-run-gazebo.md) to receive them from Gazebo. Both send position, direction, speed and LiDAR twice a second. Battery is unavailable.
 
-Gazebo and physical robots both use **LIVE COLLECTOR**. Look for `gazebo-sim` in **Experiment evidence** to identify a Gazebo run. There is no source switch on the dashboard yet. The separate `--demo` option generates sample data.
+Switching changes only this tab. Try opening a second tab on **Real Life**. Each feed has its own runs, counters and exports. The **Start**, **Pause**, **Stop**, **Crash** and **Recover** buttons only control Local 2D.
 
 ## Read the map
 
@@ -12,11 +12,11 @@ Gazebo and physical robots both use **LIVE COLLECTOR**. Look for `gazebo-sim` in
 
 Each arrow shows a robot and the direction it faces. **LiDAR: all robots** shows or hides all scans on the map. Select a robot card to see just its scan in the lower panel.
 
-All robots share one map called `gazebo-arena`. By default, Gazebo gives their exact positions. Add `localization:=odom` to the launch command to estimate positions from wheel movement instead. The estimate can drift when the wheels slip. Gazebo already gives the correct heading, so the 180° flip for physical Robot 01 is off.
+Local 2D shows the walls and five pillars. Gazebo uses a shared map called `gazebo-arena`. By default, Gazebo gives exact positions. Add `localization:=odom` to estimate positions from wheel movement. The estimate can drift when wheels slip. **Rotate 180°** is only available on the physical feed.
 
-## Try a crash and recovery
+## Try a Gazebo crash and recovery
 
-Start in patrol mode while the robots are close together. In Terminal 3, stop Robot 01.
+Start in patrol mode while the robots are close together. In Terminal 2, stop Robot 01.
 
 ```bash
 ros2 run swarmlink_sim fault crash robot-01
@@ -30,7 +30,7 @@ Bring it back with this command.
 ros2 run swarmlink_sim fault recover robot-01
 ```
 
-Check **Event stream** for recent events. Use **Export → CSV** to review the whole run from this dashboard session.
+In **Event stream**, tick **Only decisions and faults** to keep changes visible. Use **Export → Download CSV** to review all events from this run in the current dashboard session.
 
 | Event | Meaning |
 | --- | --- |
@@ -41,4 +41,4 @@ Check **Event stream** for recent events. Use **Export → CSV** to review the w
 | `fault_ended` | We ended the crash. |
 | `recovered` | A neighbour heard the robot again. |
 
-**Experiment evidence** shows message delivery, delay and time to detect or recover from a fault. By default, SwarmLink tracks one in four radio messages. The dashboard measures elapsed time using the computer's clock, so a slow Gazebo run can make delays look longer.
+**Experiment evidence** shows message delivery, delay and time to detect or recover from a fault. By default, SwarmLink tracks one in four radio messages. Local 2D uses simulation time. Gazebo events use the computer clock, so a slow Gazebo run can make delays look longer.

@@ -10,7 +10,10 @@ from pathlib import Path
 from .analytics import nearest_obstacle, protocol_metrics
 from .store import Store, canonical
 
-FIELDS = ["event_id", "run_id", "robot_id", "session_id", "sequence", "source", "kind", "observed_at", "received_at", "metric_time", "scenario", "protocol", "seed", "x_m", "y_m", "yaw_rad", "frame_id", "map_id", "linear_m_s", "angular_rad_s", "battery_pct", "battery_v", "nearest_obstacle_m", "payload_json"]
+FIELDS = ["event_id", "run_id", "robot_id", "session_id", "sequence", "environment", "source", "kind",
+          "observed_at", "received_at", "metric_time", "clock", "scenario", "protocol", "seed",
+          "x_m", "y_m", "yaw_rad", "frame_id", "map_id", "linear_m_s", "angular_rad_s", "battery_pct",
+          "battery_v", "nearest_obstacle_m", "payload_json"]
 
 
 def flatten(event: dict) -> dict:
@@ -54,12 +57,15 @@ def write_export(store: Store, run_id: str, output: Path, parquet: bool = True) 
     if not events:
         raise ValueError("No events found for that run")
     # Obtain all bytes before writing, so missing optional dependencies do not leave a half export.
+    # Keep JSONL replayable with the original v1 contract.
+    collector_fields = {"received_at", "metric_time", "environment", "clock"}
     products = {"events.csv": csv_text(events).encode("utf-8"),
-                "events.jsonl": "".join(canonical({k: v for k, v in e.items() if k not in ("received_at", "metric_time")}) + "\n" for e in events).encode("utf-8"),
+                "events.jsonl": "".join(canonical({k: v for k, v in e.items() if k not in collector_fields}) + "\n" for e in events).encode("utf-8"),
                 "metrics.json": (json.dumps(protocol_metrics(events), indent=2) + "\n").encode()}
     if parquet:
         products["events.parquet"] = parquet_bytes(events)
     manifest = {"schema_version": 1, "run_id": run_id, "event_count": len(events),
+                "environment": events[0]["environment"], "clock": events[0]["clock"],
                 "scenario": events[0]["scenario"], "protocol": events[0]["protocol"], "seed": events[0]["seed"],
                 "files": list(products), "source": "committed, deduplicated events; raw receipts remain in bronze/"}
     output.mkdir(parents=True, exist_ok=True)

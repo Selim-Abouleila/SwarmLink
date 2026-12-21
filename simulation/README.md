@@ -7,6 +7,8 @@ Deux niveaux, **le même code d'essaim** (`swarmlink_sim/core/`) :
 | Mini-simulateur 2D | `python -m swarmlink_sim.harness` | régler/valider les algos en 2 s, sans ROS |
 | Gazebo Harmonic + ROS 2 Jazzy | `ros2 launch swarmlink_sim swarm.launch.py` | voir les vrais Burger, alimenter le dashboard |
 
+[09 — Gazebo sur un autre PC](../documentation/09-run-gazebo.md) · [10 — Lire le dashboard](../documentation/10-simulation-dashboard.md) · [11 — La 2D sans ROS](../documentation/11-local-simulation.md)
+
 ## Ce que fait l'essaim
 - **Communication** : chaque robot diffuse une balise (position, vitesse, leader, n° de waypoint) à 4 Hz. Les robots ne
   s'écoutent jamais directement : tout passe par `radio_node` (portée 3,5 m, 5 % de pertes, 20-40 ms de latence, réglables).
@@ -41,6 +43,7 @@ sudo apt install -y ros-jazzy-turtlebot3 ros-jazzy-turtlebot3-msgs ros-jazzy-tur
 
 ## Installation (WSL2 Ubuntu 24.04, ROS 2 Jazzy et Gazebo déjà installés)
 ```bash
+source /opt/ros/jazzy/setup.bash
 cd ~/SwarmLink                                   # le dépôt, avec ce dossier simulation/
 mkdir -p ~/swarm_ws/src && ln -sfn ~/SwarmLink/simulation/swarmlink_sim ~/swarm_ws/src/swarmlink_sim
 cd ~/swarm_ws && colcon build --symlink-install
@@ -48,6 +51,8 @@ echo "source ~/swarm_ws/install/setup.bash" >> ~/.bashrc && source ~/.bashrc
 ```
 
 ## 0) Tester sans ROS (30 s)
+Pour créer la `.venv` dans `data-engineering`, voir le [guide 09](../documentation/09-run-gazebo.md).
+
 ```bash
 cd ~/SwarmLink/data-engineering && .venv/bin/pip install numpy matplotlib pytest pyyaml
 .venv/bin/python -m pytest -q ../simulation/swarmlink_sim/tests
@@ -56,35 +61,36 @@ cd ../simulation/swarmlink_sim
 ```
 
 ## 1) Un seul robot visible sur le dashboard (monde TurtleBot3 officiel)
+Ici, Gazebo et le dashboard tournent sur la même machine Linux.
+
 ```bash
-# terminal A — collecteur en mode « live » (pas --demo)
+# terminal A — collecteur, clés réservées à Gazebo
 cd ~/SwarmLink/data-engineering
-.venv/bin/python -m swarmlink_data keys --robots 5 --output ~/swarmlink-sim-keys.json   # une seule fois
-.venv/bin/python -m swarmlink_data serve --keys ~/swarmlink-sim-keys.json --discovery-port 0 --data .runtime/sim
+.venv/bin/python -m swarmlink_data keys --robots 8 --output ~/swarmlink-sim-keys.json   # une seule fois
+.venv/bin/python -m swarmlink_data serve --with-simulation --gazebo-keys ~/swarmlink-sim-keys.json
 # terminal B — Gazebo
+export TURTLEBOT3_MODEL=burger
 ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
 # terminal C — agent de télémétrie
 export SWARMLINK_ROBOT_TOKEN=$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/swarmlink-sim-keys.json')))['robot-01'])")
 ~/SwarmLink/data-engineering/.venv/bin/python ~/SwarmLink/data-engineering/agents/ros2_agent.py \
-  --robot-id robot-01 --run-id test-1 --collector http://127.0.0.1:8765 --scenario gazebo-sim \
+  --robot-id robot-01 --run-id test-1 --collector http://127.0.0.1:8765/gazebo --scenario gazebo-sim \
   --odom-topic /odom --scan-topic /scan --outbox /tmp/ob-robot-01.sqlite --fresh-seconds 5
 ```
-Ouvrir http://localhost:8765 et choisis le run `test-1`. Pas de topic batterie en simulation : c'est normal.
+Ouvre http://127.0.0.1:8765, choisis **Simulation → External Gazebo** puis le run `test-1`. Pas de topic batterie en simulation, c'est normal.
 
 ## 2) L'essaim complet
+Garde le collecteur du terminal A. Si tu as testé le robot seul, arrête les terminaux B et C avec **Ctrl+C**.
+
 ```bash
-# terminal A : même collecteur que ci-dessus (clés pour 5 robots)
-cd ~/SwarmLink/data-engineering
-.venv/bin/python -m swarmlink_data keys --robots 5 --output ~/swarmlink-sim-keys.json   # une seule fois
-.venv/bin/python -m swarmlink_data serve --keys ~/swarmlink-sim-keys.json --discovery-port 0 --data .runtime/sim
-# terminal B :
+# terminal B — envoi vers http://127.0.0.1:8765/gazebo par défaut
 ros2 launch swarmlink_sim swarm.launch.py n:=5 run_id:=essai-01
-# terminal C : provoquer / réparer une panne
+# terminal C — provoquer une panne, attendre quelques secondes puis réparer
 ros2 run swarmlink_sim fault crash robot-01
 ros2 run swarmlink_sim fault recover robot-01
 ```
-Options utiles : `gui:=false` (plus rapide), `n:=3`, `loss:=0.2`, `range_m:=2.0`, `swarmlink:=false` (Gazebo seul).
-Quand tu changes `n`, régénère les clés avec le bon `--robots`.
+Options utiles : `gui:=false` (plus rapide), `n:=3`, `loss:=0.2`, `range_m:=2.0`, `swarmlink:=false` (sans envoi au dashboard).
+Un seul fichier de 8 clés suffit pour `n:=2` à `n:=8`. Si le dashboard tourne sur un autre PC, ajoute `collector:=http://IP_DU_PC:8765/gazebo` et utilise les clés de simulation de ce PC.
 
 ## 3) Patrouille, regroupement, dispersion
 ```bash
@@ -113,8 +119,7 @@ Pour comparer sans ROS :
 ## Dashboard (modifications)
 - Carte « Fleet position » : bouton **LiDAR: all robots** qui superpose les mesures de tous les robots dans le repère commun.
   Le panneau lidar du bas reste celui du robot sélectionné (clique sur un autre robot pour changer).
-- Le retournement de 180° du marqueur de `robot-01` (réglage pour le robot physique) n'est plus appliqué aux runs dont le scénario
-  commence par `gazebo` ou `sim`.
+- Le bouton **Rotate 180°** est réservé aux robots physiques dans **Real Life**.
 
 ## Localisation : vérité terrain (défaut) ou odométrie des roues
 Par défaut (`localization:=ground_truth`) l'essaim **et** le dashboard utilisent la vraie pose du robot, publiée par Gazebo

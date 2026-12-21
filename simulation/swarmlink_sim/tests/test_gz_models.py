@@ -7,8 +7,9 @@ import yaml
 
 from swarmlink_sim import gz_models
 
-CANDIDATES = [os.environ.get("TB3_MODEL_SDF", ""), "/opt/ros/jazzy/share/turtlebot3_gazebo/models/turtlebot3_burger/model.sdf",
-              "/home/claude/tb3sim/turtlebot3_gazebo/models/turtlebot3_burger/model.sdf"]
+CANDIDATES = [os.environ.get("TB3_MODEL_SDF", "")]
+for prefix in os.environ.get("AMENT_PREFIX_PATH", "/opt/ros/jazzy").split(os.pathsep):
+    CANDIDATES.append(Path(prefix) / "share/turtlebot3_gazebo/models/turtlebot3_burger/model.sdf")
 OFFICIAL = next((Path(p) for p in CANDIDATES if p and Path(p).exists()), None)
 
 

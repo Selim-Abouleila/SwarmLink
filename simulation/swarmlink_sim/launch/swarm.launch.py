@@ -26,7 +26,7 @@ ARGS = {
     "gui": ("true", "ouvrir la fenêtre Gazebo"),
     "lidar_rays": ("false", "afficher les rayons lidar dans Gazebo"),
     "swarmlink": ("true", "envoyer télémétrie et événements au collecteur SwarmLink"),
-    "collector": ("http://127.0.0.1:8765", "URL du collecteur SwarmLink"),
+    "collector": ("http://127.0.0.1:8765/gazebo", "URL de la collecte Gazebo de SwarmLink"),
     "keys_file": ("~/swarmlink-sim-keys.json", "fichier de clés généré par `python -m swarmlink_data keys`"),
     "swarmlink_dir": ("~/SwarmLink/data-engineering", "dossier data-engineering du dépôt"),
     "localization": ("ground_truth", "pose utilisée par l'essaim et le dashboard : ground_truth (réelle, Gazebo) ou odom (roues)"),

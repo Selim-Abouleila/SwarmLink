@@ -6,7 +6,7 @@ The goal is to collect useful data from our robots and show it in one place. Thi
 
 The first version has been tested with one real TurtleBot3 Burger. The project is planned for at least four robots. Each robot will need its own ID and a small program installed before it can send data.
 
-The normal dashboard uses real robot readings. There is also a separate demo mode for testing with simulated data.
+Select **Real Life** for the physical robots described here. **Simulation** lets you run [Local 2D](11-local-simulation.md) or view [external Gazebo](09-run-gazebo.md). The original sample data stays in a separate demo.
 
 ## What appears on the dashboard
 

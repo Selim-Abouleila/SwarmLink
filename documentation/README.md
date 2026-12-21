@@ -1,7 +1,8 @@
 # SwarmLink documentation
 
-Start with [Document 01](01-dashboard-overview.md) for a simple explanation of the first dashboard version and the scripts behind it.
+To try the dashboard, start with [Local 2D](11-local-simulation.md), [a physical robot](02-live-robot-guide.md) or [Gazebo](09-run-gazebo.md).
 
+- [Document 01 - Dashboard version 1](01-dashboard-overview.md) explains the first dashboard and its scripts.
 - [Document 02 - Live robot guide](02-live-robot-guide.md): start and stop the dashboard, use its controls, and connect on another network.
 - [Document 03 - Robot setup](03-robot-setup.md): manual setup and checks for four robots.
 - [Document 04 - Data contract](04-data-contract.md): message fields, units, and validation rules.
@@ -14,5 +15,6 @@ Start with [Document 01](01-dashboard-overview.md) for a simple explanation of t
 - [Document 08 - How the swarm works](08-swarm-simulation.md) explains the three movement modes, radio messages and leader changes. Try a short test without Gazebo.
 - [Document 09 - Run Gazebo with SwarmLink](09-run-gazebo.md) shows how to start five robots and change their movement.
 - [Document 10 - Read the simulation dashboard](10-simulation-dashboard.md) explains the shared map, LiDAR and a crash and recovery test.
+- [Document 11 - Run Local 2D](11-local-simulation.md) shows how to test the swarm on your laptop without Gazebo.
 
-The code and Windows launchers are in [data-engineering](../data-engineering/README.md). The [root README](../README.md) links to all ten documents. The logo is in [images/swarmlink-logo.png](images/swarmlink-logo.png).
+The code and Windows launchers are in [data-engineering](../data-engineering/README.md). The [root README](../README.md) links to all eleven documents. The logo is in [images/swarmlink-logo.png](images/swarmlink-logo.png).

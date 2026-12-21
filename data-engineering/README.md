@@ -10,20 +10,33 @@ For a simple explanation of the first version, read [Document 01](../documentati
 
 Each collector start opens a fresh dashboard session. Previous readings, trails, counters, run choices, and dashboard exports are cleared from the view. Browser refreshes and repeated launcher clicks keep the current session. Raw records stay in the archive for offline export; duplicate detection still includes earlier events.
 
-## Run the four-robot demo
+## Start the dashboard
 
-Python **3.11 or 3.12** is the recommended host environment. From the repository root, on Windows:
+For the first setup on Windows, use Python **3.11 or 3.12**. Run these commands from the repository root.
 
 ```powershell
 cd data-engineering
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[analytics,test]"
-.\.venv\Scripts\python.exe -m swarmlink_data serve --demo
+.\.venv\Scripts\python.exe -m pip install -e ".[analytics,simulation,test]"
 ```
 
 On Linux/macOS, use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe` (create the environment with `python3 -m venv .venv`).
 
-Open **http://127.0.0.1:8765**. Stop the server with Ctrl+C. After installation, Windows users can also run `./scripts/start-demo.ps1` from this directory; it uses the virtual environment when available.
+Double-click **[Start Dashboard.exe](Start%20Dashboard.exe)**. On a PC with no paired robots, choose **Simulation → Local 2D → Start**. No ROS, Gazebo or Docker install is needed for [Local 2D](../documentation/11-local-simulation.md).
+
+| View | Data comes from | Archive |
+| --- | --- | --- |
+| Real Life | [Paired robots](../documentation/02-live-robot-guide.md) | `.runtime/live` |
+| Simulation → Local 2D | Adrian's swarm code running on this PC | `.runtime/sim/2d` |
+| Simulation → External Gazebo | [ROS 2 agents on the Gazebo computer](../documentation/09-run-gazebo.md) | `.runtime/sim/gazebo` |
+
+Switching views keeps the other feeds running. Each view has its own runs, counters and exports. The **Stop** button ends a Local 2D run. **Shut down dashboard** stops all collection.
+
+To run from a terminal with simulation only, use `python -m swarmlink_data serve --with-simulation` in the activated environment. Open [the dashboard](http://127.0.0.1:8765). The first start creates eight private Gazebo keys in `.runtime/simulation-keys.json`. To use an existing simulation key file, add `--gazebo-keys PATH`.
+
+## Optional four-robot demo
+
+Stop the dashboard first. Run `python -m swarmlink_data serve --demo` from the activated environment or run `./scripts/start-demo.ps1` on Windows. The demo uses `.runtime/demo`.
 
 The amber **SYNTHETIC FEED** banner is intentional. This is a seeded telemetry fixture, not physical measurements or an implementation of the team's distributed protocol. Four simulated robots emit telemetry at 2 Hz and synthetic message events. The browser receives a snapshot once per second. Select a robot, pause the feed to see staleness, or test a 12-second dropout. Pausing the feed does not pause the freshness clock.
 
@@ -51,9 +64,10 @@ Odometry origins on different robots are usually independent. The dashboard over
 ```mermaid
 flowchart LR
     A[ROS 2 topics on robots 01–04] --> B[Read-only Python agents]
-    P[Protocol / simulation instrumentation] --> B
+    P[Gazebo topics and protocol events] --> B
     B --> C[Local durable outbox]
     C -->|HTTP batches + robot token| D[FastAPI collector]
+    L[Local 2D] -->|In-process batches| E
     D --> E[Bronze: fsynced JSONL receipts]
     E --> F[Validate + deduplicate]
     F --> G[Silver: indexed SQLite events]
@@ -78,10 +92,10 @@ On this PC, use `./scripts/start-live.ps1`. For a fresh collector, generate cred
 
 ```powershell
 python -m swarmlink_data keys --robots 4 --output .runtime/robot-keys.json
-python -m swarmlink_data serve --host 0.0.0.0 --keys .runtime/robot-keys.json --robots 1
+python -m swarmlink_data serve --host 0.0.0.0 --keys .runtime/robot-keys.json --robots 1 --with-simulation
 ```
 
-Use a trusted lab/hotspot network. This prototype's dashboard is read-only but visible to devices that can reach the collector. Ingestion requires a different bearer token per robot. HTTP does not encrypt these tokens; use an HTTPS reverse proxy or a private VPN before using an untrusted network. Secrets and runtime data are excluded from Git.
+Use a trusted lab or hotspot network. Other devices on the network can view the dashboard. Local 2D controls and shutdown are available only on the collector PC. Ingestion requires a different bearer token per robot. HTTP does not encrypt these tokens. Use an HTTPS reverse proxy or a private VPN before using an untrusted network. Secrets and runtime data are excluded from Git.
 
 **One physical robot has been validated.** The LDS-01 driver, odometry, battery publisher, and read-only collection agent now run on `robot-01`. Four physical robots have not yet been tested together. The dashboard itself sends no motor commands. Optional robot startup services start the normal TurtleBot bringup and agent independently of the dashboard.
 
@@ -107,12 +121,14 @@ Replay exported JSONL or a raw receipt journal into a running collector. For a l
 python -m swarmlink_data replay .runtime/exports/YOUR_RUN_ID/events.jsonl --robot-id robot-01
 ```
 
-Use a separate **demo** collector for simulation replays; live mode rejects simulation-source events. Replaying into the original data directory returns duplicates, preserving analytical counts. Previously accepted events do not reappear in a fresh dashboard session. Replay does not regenerate sensor readings or play back at the original speed.
+For Gazebo, use the matching simulation key and add `--collector http://127.0.0.1:8765/gazebo`. For Local 2D and demo files, use a separate **demo** collector. Local 2D accepts data only from the built-in engine. Replaying into the original data directory returns duplicates. Previously accepted events do not reappear in a fresh dashboard session. Replay does not regenerate sensor readings or play back at the original speed.
 
 ## Validate
 
+Run these commands in the activated Python environment.
+
 ```powershell
-python -m pytest -q
+python -m pytest -q tests ../simulation/swarmlink_sim/tests
 node --check swarmlink_data/static/app.mjs
 ```
 
@@ -130,7 +146,8 @@ documentation/
   05-operations.md           storage, recovery, and known limits
   06-validation.md           tests and physical verification
   07-new-robot-setup.md      guided Ethernet, Wi-Fi, and USB setup
-  images/                   generated mint logo and its prompt
+  08–11                      the swarm, Gazebo and Local 2D
+  images/                    logo and dashboard screenshots
 data-engineering/
   SETUP NEW ROBOT.cmd         guided Windows robot setup
   agents/ros2_agent.py        ROS 2 topic adapter (standard library transport)
@@ -140,6 +157,7 @@ data-engineering/
     store.py, lease.py       journal, materialization, process ownership
     analytics.py, export.py  shared metrics and portable data products
     app.py                   ingestion, read APIs, WebSocket, export
+    local_sim.py             Local 2D controls and data collection
     simulator.py             explicitly synthetic demo fixture
     static/                  dashboard, no external assets or CDN
   examples/                  protocol integration example

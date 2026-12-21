@@ -4,7 +4,16 @@ Run the commands in this guide from `data-engineering/`.
 
 ## Local data products
 
-`--data` selects one collector-owned directory. Defaults are `.runtime/demo` and `.runtime/live`; keep simulation and physical experiments separate.
+Each feed has its own archive. The dashboard launcher uses these folders.
+
+| Feed | Directory | API prefix |
+| --- | --- | --- |
+| Real Life | `.runtime/live` | `/api` |
+| Local 2D | `.runtime/sim/2d` | `/local/api` |
+| External Gazebo | `.runtime/sim/gazebo` | `/gazebo/api` |
+| Separate demo | `.runtime/demo` | `/api` on the demo server |
+
+Use `--data` to change the real or demo directory. Use `--sim-dir` to change the parent of `2d` and `gazebo`. Keep each archive with its original feed. Each folder contains the following files.
 
 | Layer | Location | Purpose |
 | --- | --- | --- |
@@ -44,18 +53,24 @@ Replace `hotspot-live` with the experiment's run ID. Use `--no-parquet` if the a
 
 ## Useful interfaces
 
+For snapshots, streams, comparisons and exports, replace `/api` with the prefix above. For example, `GET /local/api/snapshot` shows the Local 2D run.
+
 | Endpoint | Behavior |
 | --- | --- |
-| `GET /api/health` | Process mode/version |
+| `GET /api/health` | Process mode, available feeds and setup errors |
 | UDP 8766 | Authenticated discovery by paired robots; disable with `serve --discovery-port 0` |
-| `POST /api/events` | Authenticated single-event/batch ingestion |
+| `POST /api/events`, `POST /gazebo/api/events` | Physical robot or Gazebo data with the matching key |
+| `POST /local/api/control` | Start, pause, resume, stop, change movement, crash or recover a simulated robot |
+| `POST /api/shutdown` | Stop the dashboard and Local 2D. External robots and Gazebo run independently. |
 | `GET /api/snapshot?run_id=...` | Current collection ID/start, robot state, history, quality and selected-run metrics |
 | `WS /api/stream?run_id=...` | Snapshot every second; browser reconnects after a disconnect |
 | `GET /api/compare` | Per-run metadata and protocol metrics |
 | `GET /api/runs/{run_id}/export?format=csv` | Current session's committed run events as CSV; also supports `parquet` |
 | `POST /api/demo/pause`, `/api/demo/interrupt` | Loopback demo only; never controls physical robots |
 
-Pipeline counts/rate/event age cover **all runs in the current collector session**. Fleet history and sequence gaps cover the selected run within that session. The `recovered_receipts` API field is a separate startup recovery diagnostic for the archive. The browser labels a disconnected stream and fades the last snapshot; it does not keep pretending its last received snapshot is current.
+On the collector PC, the dashboard gets a token from `GET /api/control` and sends it in `X-SwarmLink-Control` for Local 2D controls and shutdown. Other devices can only watch.
+
+Pipeline counts, rates and event age cover **all runs on the selected feed in this session**. Fleet history and sequence gaps cover one run. The `recovered_receipts` field counts receipts restored at startup. The browser fades the last snapshot if the stream disconnects.
 
 ## Troubleshooting
 
@@ -64,7 +79,8 @@ Pipeline counts/rate/event age cover **all runs in the current collector session
 | Robot is unseen | Correct PC IP/port, process running, private LAN/firewall reachability, token and `X-Robot-ID`, matching run metadata |
 | Robot online, measurements missing | Local drivers, ROS domain, topic names, sensor QoS compatibility; check topic ages |
 | Robot stale after reconnect | Old outbox events are draining; wait for fresh observations, compare robot and PC clocks |
-| 401/403 | Correct per-robot key; batch identity must match; simulation belongs in demo mode |
+| 401/403 | Check the robot ID, key and feed. Gazebo needs simulation keys and a collector URL ending in `/gazebo`. |
+| Local 2D unavailable | Check that NumPy is installed and the project still contains `simulation/swarmlink_sim`. Check `.runtime/dashboard.log`. |
 | Rejected records | Open quarantine reason; repair producer schema/run metadata. Do not modify an existing event ID's content. |
 | Event ID collision | A producer reused an ID for another logical event; create a fresh event ID for corrected/new events |
 | Sequence gaps | Late/out-of-order arrivals, refused samples at a full outbox, or genuine gaps. Counts only cover observed ranges. |

@@ -2,7 +2,7 @@
 
 We use virtual TurtleBot3 Burgers to test how robots move as a group. Each robot decides where to go using its position, its laser scan (LiDAR) and messages from nearby robots.
 
-We use the same movement rules in two tools. The **2D simulator** runs quick tests in a terminal. **Gazebo** shows the robots in a 3D arena and sends their readings to SwarmLink.
+We use the same movement rules in two tools. **Local 2D** runs on the dashboard or in a terminal. **Gazebo** shows the robots in a 3D arena and sends their readings to SwarmLink.
 
 ## How the robots move
 
@@ -35,4 +35,4 @@ python -m swarmlink_sim.harness --robots 5 --duration 60 --crash robot-01@20:40 
 
 Robot 01 stops at 20 seconds and restarts at 40 seconds. In our test, the other four robots chose Robot 02 at 21.9 seconds and switched back to Robot 01 at 40.1 seconds. The simulator counted zero collisions in that run.
 
-This test prints results in the terminal. To see the robots on the dashboard, follow [Document 09](09-run-gazebo.md).
+This command prints results in the terminal. To watch the same 2D model on the dashboard, follow [Document 11](11-local-simulation.md). For the 3D version, see [Document 09](09-run-gazebo.md).

@@ -36,6 +36,20 @@ def read_health():
 def launch_dashboard(root: Path, open_browser: bool = True):
     root = root.resolve()
     runtime = root / ".runtime"
+    keys = runtime / "robot-keys.json"
+
+    def open_if_ready(health):
+        if not health or health.get("status") != "ok":
+            return False
+        feeds = health.get("environments")
+        if not isinstance(feeds, dict) or not health.get("simulation_enabled"):
+            raise RuntimeError("An older or real-only collector is running. Stop it and reopen Start Dashboard.exe.")
+        if keys.is_file() and not feeds.get("real"):
+            raise RuntimeError("Restart the dashboard to load your physical robot keys.")
+        if open_browser:
+            webbrowser.open(URL)
+        return True
+
     lock_dir = runtime / "launcher"
     lock_dir.mkdir(parents=True, exist_ok=True)
     try:
@@ -44,10 +58,7 @@ def launch_dashboard(root: Path, open_browser: bool = True):
         # Another double-click is already starting the collector.
         deadline = time.monotonic() + 25
         while time.monotonic() < deadline:
-            health = read_health()
-            if health and health.get("status") == "ok":
-                if open_browser:
-                    webbrowser.open(URL)
+            if open_if_ready(read_health()):
                 return "already_running"
             time.sleep(.25)
         raise RuntimeError("The dashboard is still starting. Check .runtime/dashboard.log.")
@@ -60,13 +71,8 @@ def launch_dashboard(root: Path, open_browser: bool = True):
                 health = read_health()
             if health:
                 raise RuntimeError("The previous dashboard is still shutting down. Try again shortly.")
-        if health and health.get("status") == "ok":
-            if open_browser:
-                webbrowser.open(URL)
+        if open_if_ready(health):
             return "already_running"
-        keys = runtime / "robot-keys.json"
-        if not keys.is_file():
-            raise RuntimeError("Robot setup is missing: .runtime/robot-keys.json was not found. See ../documentation/02-live-robot-guide.md.")
         # Import here so an already-running dashboard can still be opened.
         try:
             import fastapi  # noqa: F401
@@ -79,10 +85,13 @@ def launch_dashboard(root: Path, open_browser: bool = True):
         interpreter = Path(sys.executable)
         if os.name == "nt" and interpreter.name.lower() == "pythonw.exe":
             interpreter = interpreter.with_name("python.exe")
+        command = [str(interpreter), "-m", "swarmlink_data", "serve", "--host", "0.0.0.0", "--port", "8765",
+                   "--with-simulation", "--robots", "1", "--data", str(runtime / "live")]
+        if keys.is_file():
+            command.extend(["--keys", str(keys)])
         with log_path.open("ab") as log:
             process = subprocess.Popen(
-                [str(interpreter), "-m", "swarmlink_data", "serve", "--host", "0.0.0.0", "--port", "8765",
-                 "--keys", str(keys), "--robots", "1", "--data", str(runtime / "live")],
+                command,
                 cwd=root, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=flags, env={**os.environ, "PYTHONUTF8": "1"},
             )
@@ -90,10 +99,7 @@ def launch_dashboard(root: Path, open_browser: bool = True):
         while time.monotonic() < deadline:
             if process.poll() is not None:
                 raise RuntimeError(f"The collector could not start. Details are in {log_path}")
-            health = read_health()
-            if health and health.get("status") == "ok":
-                if open_browser:
-                    webbrowser.open(URL)
+            if open_if_ready(read_health()):
                 return "started"
             time.sleep(.25)
         raise RuntimeError(f"Startup is taking longer than expected. Details are in {log_path}")

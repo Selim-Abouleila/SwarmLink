@@ -2,29 +2,27 @@
 
 # SwarmLink
 
-SwarmLink is our robotics project for a fleet of at least four robots. The data engineering part collects useful sensor readings and shows them together on a live dashboard.
+SwarmLink shows live positions, speed and LiDAR readings from real or simulated TurtleBots. Our goal is to run at least four physical robots together. So far, we have tested one TurtleBot3 Burger.
 
-The first version works with one real TurtleBot3 Burger. It shows battery level, speed, odometry, LiDAR, connection status, and data quality. Testing four physical robots together is the next step.
+![Five robots running in the SwarmLink Local 2D simulation](documentation/images/dashboard-local-2d.png)
 
-![SwarmLink live dashboard waiting for robot readings](documentation/images/dashboard-live.jpg)
-
-Live-mode screenshot from 11 December 2026. No robot readings had arrived; no demo data was used. [View the full dashboard screenshot](documentation/images/dashboard-live-full.jpg) or read [Document 01](documentation/01-dashboard-overview.md).
+See the [original live dashboard](documentation/images/dashboard-live-full.jpg) or read [Document 01](documentation/01-dashboard-overview.md).
 
 ## Open the dashboard
 
-On the configured Windows laptop, open **[Start Dashboard.exe](data-engineering/Start%20Dashboard.exe)** from the `data-engineering` folder. Connect the laptop and prepared robots to the same reachable Wi-Fi network. Use the red **Shut down dashboard** button when finished.
+On Windows, follow the [Python setup](data-engineering/README.md#start-the-dashboard) once. Then double-click **[Start Dashboard.exe](data-engineering/Start%20Dashboard.exe)** in `data-engineering`.
 
-Each collector start opens a fresh telemetry session. Previous readings, trails, counters, and experiment results disappear from the dashboard. Refreshing a browser tab or opening the launcher twice keeps the current session. The raw archive stays on disk for later offline export.
+- **Simulation → Local 2D → Start** runs five robots on your laptop. [Try it without Gazebo](documentation/11-local-simulation.md).
+- **Simulation → External Gazebo** shows the swarm running on a [Gazebo computer](documentation/09-run-gazebo.md).
+- **Real Life** shows prepared robots on the same reachable network as your laptop.
 
-To add a robot yourself, double-click **[SETUP NEW ROBOT.cmd](data-engineering/SETUP%20NEW%20ROBOT.cmd)**. Choose **1** for Ethernet or existing Wi-Fi through SSH, or **2** for a USB setup package. Enter the robot login, hardware model, and hotspot details. The script installs packages, sets the robot ID and key, starts its services, and checks for live data.
+Switching views leaves each feed running. The red **Shut down dashboard** button stops collection and Local 2D. Physical robots and external Gazebo keep running.
 
-Ethernet setup needs working IP addresses and SSH first. The launcher does not assign those initial addresses. [Document 07](documentation/07-new-robot-setup.md) gives the steps, including a direct-cable example. [Document 03](documentation/03-robot-setup.md) covers manual setup. Once set up, a robot appears automatically when its agent reaches the running dashboard.
+Restarting clears the dashboard and keeps the archive on disk. Refreshing the page keeps the current session.
 
-For installation commands and the separate demo mode, see the [data engineering README](data-engineering/README.md).
+To add a physical robot, open **[SETUP NEW ROBOT.cmd](data-engineering/SETUP%20NEW%20ROBOT.cmd)** and follow [Document 07](documentation/07-new-robot-setup.md). Once paired, the robot appears when it sends data.
 
 ## Documentation
-
-Click a document title to open it on GitHub.
 
 | Number | Document | What it explains |
 | --- | --- | --- |
@@ -38,10 +36,17 @@ Click a document title to open it on GitHub.
 | 08 | [How the swarm works](documentation/08-swarm-simulation.md) | Patrol, gather, scatter and a quick test without Gazebo. |
 | 09 | [Run Gazebo with SwarmLink](documentation/09-run-gazebo.md) | Start five simulated robots and see them on the dashboard. |
 | 10 | [Read the simulation dashboard](documentation/10-simulation-dashboard.md) | Read the shared map and test what happens when a robot stops. |
+| 11 | [Run Local 2D](documentation/11-local-simulation.md) | Start a swarm on Windows, change its movement and test a crash. |
 
-## Project folders
+## Folder structure
 
-- [data-engineering](data-engineering/README.md): robot agent, collector, dashboard, launcher, and tests.
-- [documentation](documentation/README.md): the numbered project guides.
-- [documentation/images](documentation/images/): the [green SwarmLink logo](documentation/images/swarmlink-logo.png) and its generation prompt.
-- [simulation](simulation/README.md) contains the 2D simulator and the Gazebo swarm.
+| Folder | What you'll find |
+| --- | --- |
+| [data-engineering/](data-engineering/) | Windows launchers for the dashboard and robot setup |
+| ↳ [agents/](data-engineering/agents/) and [deployment/robot/](data-engineering/deployment/robot/) | Code that reads sensors and starts services on a robot |
+| ↳ [swarmlink_data/](data-engineering/swarmlink_data/) | Data collection, storage, exports and the [dashboard interface](data-engineering/swarmlink_data/static/) |
+| [simulation/](simulation/README.md) | Setup instructions for the 2D simulator and Gazebo |
+| ↳ [swarmlink_sim/](simulation/swarmlink_sim/) | Local 2D simulator, [swarm rules](simulation/swarmlink_sim/swarmlink_sim/core/) and [Gazebo launch files](simulation/swarmlink_sim/launch/) |
+| [documentation/](documentation/README.md) | Numbered guides, [screenshots and logo](documentation/images/) |
+
+Both [data engineering](data-engineering/tests/) and [simulation](simulation/swarmlink_sim/tests/) have their own tests. The dashboard saves keys and recordings locally in `data-engineering/.runtime/`. Git ignores this folder.
