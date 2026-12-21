@@ -70,7 +70,7 @@ class SwarmNode(Node):
             raise SystemExit("pose_source doit valoir ground_truth ou odom")
         self.origin = Pose2D(0.0, 0.0, 0.0) if self.pose_source == "ground_truth" else Pose2D(*spawn)
         self.agent = SwarmAgent(self.robot_id, fleet, list(zip(flat[0::2], flat[1::2])),
-                                SwarmParams(max_v=p("max_v", 0.15).value), p("timeout_s", 2.0).value,
+                                SwarmParams(max_v=p("max_v", SwarmParams.max_v).value), p("timeout_s", 2.0).value,
                                 int(p("trace_every", 4).value))
         self.trace = None
         if collector:
