@@ -2,7 +2,7 @@
 
 To try the dashboard, start with [Local 2D](11-local-simulation.md), [a physical robot](02-live-robot-guide.md) or [Gazebo](09-run-gazebo.md).
 
-- [Document 01 - Dashboard version 1](01-dashboard-overview.md) explains the first dashboard and its scripts.
+- [Document 01 - Dashboard overview](01-dashboard-overview.md) explains the three views, robot readings and exports.
 - [Document 02 - Live robot guide](02-live-robot-guide.md): start and stop the dashboard, use its controls, and connect on another network.
 - [Document 03 - Robot setup](03-robot-setup.md): manual setup and checks for four robots.
 - [Document 04 - Data contract](04-data-contract.md): message fields, units, and validation rules.
