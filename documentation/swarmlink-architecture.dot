@@ -1,0 +1,110 @@
+// Render from the repository root with:
+// neato -n2 -Tpng documentation/swarmlink-architecture.dot -o documentation/images/swarmlink-architecture.png
+digraph SwarmLink {
+    graph [bgcolor="#FFFFFF", fontname="Segoe UI", dpi=192, pad=0.16, outputorder=nodesfirst];
+    node [
+        shape=box, style="rounded,filled", fontname="Segoe UI",
+        color="#B5C9CB", fillcolor="#FFFFFF", fontcolor="#15343A",
+        penwidth=1.1, fixedsize=true, pin=true
+    ];
+    edge [
+        fontname="Segoe UI", fontsize=11, color="#395963", fontcolor="#2F4D56",
+        penwidth=1.4, arrowsize=0.72
+    ];
+
+    // Hosts above the collector publish over the network.
+    title [
+        shape=plain, style="", fixedsize=false, pos="360,596!",
+        label=<<FONT FACE="Segoe UI Semibold" POINT-SIZE="22" COLOR="#123B34"><B>SwarmLink architecture</B></FONT>>
+    ];
+
+    turtle [
+        pos="130,534!", width=2.90, height=1.00, fillcolor="#EFF6FC", color="#ACC8DE",
+        label=<<FONT FACE="Segoe UI Semibold" POINT-SIZE="16"><B>TurtleBot3 robots</B></FONT><BR/>
+        <FONT POINT-SIZE="12">ROS 2 sensors and read-only agent<BR/>SQLite outbox queues events for retry</FONT>>
+    ];
+    gazebo [
+        pos="590,534!", width=2.90, height=1.00, fillcolor="#F1F1FA", color="#B7BDDC",
+        label=<<FONT FACE="Segoe UI Semibold" POINT-SIZE="16"><B>External Gazebo</B></FONT><BR/>
+        <FONT POINT-SIZE="12">ROS–Gazebo bridge and swarm<BR/>SQLite sensor and protocol outboxes</FONT>>
+    ];
+
+    subgraph cluster_collector {
+        graph [bb="8,110,712,456", style="rounded,filled", fillcolor="#F2F8F6", color="#A5C5BD", penwidth=1.2];
+
+        collector [
+            shape=plain, style="", fixedsize=false, pos="360,433!",
+            label=<<FONT POINT-SIZE="13" COLOR="#234841"><B>FastAPI collector</B>  ·  runs on the laptop  ·  TCP 8765 by default</FONT>>
+        ];
+        real_ingest [
+            pos="130,374!", width=2.90, height=1.07, fillcolor="#EFF6FC", color="#ACC8DE",
+            label=<<FONT FACE="Segoe UI Semibold" POINT-SIZE="16"><B>Real Life ingestion</B></FONT><BR/>
+            <FONT FACE="Consolas" POINT-SIZE="11">POST /api/events</FONT><BR/>
+            <FONT POINT-SIZE="12">Checks the robot key</FONT>>
+        ];
+        local [
+            pos="360,374!", width=2.90, height=1.07, fillcolor="#E3F3EB", color="#99C9B1",
+            label=<<FONT FACE="Segoe UI Semibold" POINT-SIZE="16"><B>Local 2D engine</B></FONT><BR/>
+            <FONT POINT-SIZE="12">Python swarm and radio<BR/>Virtual sensors</FONT>>
+        ];
+        gazebo_ingest [
+            pos="590,374!", width=2.90, height=1.07, fillcolor="#F1F1FA", color="#B7BDDC",
+            label=<<FONT FACE="Segoe UI Semibold" POINT-SIZE="16"><B>Gazebo ingestion</B></FONT><BR/>
+            <FONT FACE="Consolas" POINT-SIZE="11">POST /gazebo/api/events</FONT><BR/>
+            <FONT POINT-SIZE="12">Checks the Gazebo key</FONT>>
+        ];
+        // All three stores use the same code and own separate files.
+        store [
+            shape=plain, style="", fixedsize=false, pos="360,238!",
+            label=<
+                <TABLE BORDER="1" COLOR="#AAC4BE" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8" BGCOLOR="#FFFFFF">
+                    <TR>
+                        <TD WIDTH="220" BGCOLOR="#E8F2FA"><FONT POINT-SIZE="12"><B>Real Life archive</B></FONT></TD>
+                        <TD WIDTH="220" BGCOLOR="#E3F3EB"><FONT POINT-SIZE="12"><B>Local 2D archive</B></FONT></TD>
+                        <TD WIDTH="220" BGCOLOR="#EFEEFA"><FONT POINT-SIZE="12"><B>Gazebo archive</B></FONT></TD>
+                    </TR>
+                    <TR><TD COLSPAN="3"><FONT POINT-SIZE="15"><B>Storage in each archive</B></FONT><BR/>
+                    <FONT POINT-SIZE="12">Append JSONL receipts, validate events and save unique events in SQLite</FONT></TD></TR>
+                </TABLE>
+            >
+        ];
+        api [
+            pos="360,151!", width=4.9, height=0.68,
+            label=<<FONT FACE="Segoe UI Semibold" POINT-SIZE="16"><B>Dashboard API</B></FONT><BR/>
+            <FONT POINT-SIZE="12">Data for the selected feed and current session</FONT>>
+        ];
+
+        real_ingest -> store [pos="e,130,278 130,335 130,318 130,301 130,286", color="#416984"];
+        local -> store [
+            label="Direct event batches", lp="436,304", color="#24795D", fontcolor="#235E4D",
+            pos="e,360,278 360,335 360,318 360,301 360,286"
+        ];
+        gazebo_ingest -> store [pos="e,590,278 590,335 590,318 590,301 590,286", color="#5C6187"];
+        store -> api [pos="e,360,175.5 360,199 360,194 360,188 360,183.5"];
+    }
+
+    browser [
+        pos="360,30!", width=4.9, height=0.80, color="#184D44", fillcolor="#184D44", fontcolor="#FFFFFF",
+        label=<<FONT FACE="Segoe UI Semibold" POINT-SIZE="16"><B>Browser dashboard</B></FONT><BR/>
+        <FONT POINT-SIZE="12" COLOR="#E2F3ED">Fleet map, LiDAR and experiments</FONT>>
+    ];
+
+    turtle -> real_ingest [
+        label="HTTP sensor batches", lp="217,474", color="#416984",
+        pos="e,130,412.5 130,498 130,473 130,446 130,420.5"
+    ];
+    gazebo -> gazebo_ingest [
+        label="HTTP sensor and protocol batches", lp="468,474", color="#5C6187",
+        pos="e,590,412.5 590,498 590,473 590,446 590,420.5"
+    ];
+    // Solid arrows show data and the dashed arrow shows local commands.
+    api -> browser [
+        label="WebSocket snapshots\nHTTP results and CSV / Parquet", lp="218,84",
+        pos="e,313,59 313,126.5 313,103 313,83 313,67"
+    ];
+    browser -> api [
+        label="Local 2D controls and shutdown\nLocalhost only", lp="506,84",
+        style=dashed, color="#26745F", fontcolor="#235E4D",
+        pos="e,407,126.5 407,59 407,84 407,106 407,118.5"
+    ];
+}

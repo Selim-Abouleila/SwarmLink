@@ -61,22 +61,7 @@ Odometry origins on different robots are usually independent. The dashboard over
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    A[ROS 2 topics on robots 01–04] --> B[Read-only Python agents]
-    P[Gazebo topics and protocol events] --> B
-    B --> C[Local durable outbox]
-    C -->|HTTP batches + robot token| D[FastAPI collector]
-    L[Local 2D] -->|In-process batches| E
-    D --> E[Bronze: fsynced JSONL receipts]
-    E --> F[Validate + deduplicate]
-    F --> G[Silver: indexed SQLite events]
-    F --> Q[Quarantine]
-    G -->|WebSocket snapshots| H[Fleet dashboard]
-    G --> I[CSV / Parquet + gold KPI JSON]
-```
-
-FastAPI receives the data, SQLite stores it and the browser draws the charts. Everything runs locally without a cloud service.
+FastAPI receives physical robot and Gazebo batches through separate endpoints. Paired robots can find the collector through UDP discovery. Gazebo and Local 2D use the same swarm rules. Local 2D writes events from inside the collector. Each feed has its own JSONL journal and SQLite database. See the [SwarmLink architecture diagram](../README.md#architecture).
 
 ## Connect the real robots
 

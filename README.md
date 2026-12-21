@@ -22,6 +22,14 @@ Restarting clears the dashboard and keeps the archive on disk. Refreshing the pa
 
 To add a physical robot, open **[SETUP NEW ROBOT.cmd](data-engineering/SETUP%20NEW%20ROBOT.cmd)** and follow [Document 07](documentation/07-new-robot-setup.md). Once paired, the robot appears when it sends data.
 
+## Architecture
+
+![TurtleBots and Gazebo publish to separate HTTP endpoints. Local 2D runs inside FastAPI. Each feed has its own JSONL and SQLite archive, and the dashboard reads one feed per tab.](documentation/images/swarmlink-architecture.png)
+
+The collector streams live readings over WebSocket and serves CSV and Parquet downloads over HTTP. Open the dashboard on the collector computer to use Local 2D controls or shut it down.
+
+[Full-size PNG](documentation/images/swarmlink-architecture.png) · [Graphviz source](documentation/swarmlink-architecture.dot) · [Storage and API details](documentation/05-operations.md)
+
 ## Documentation
 
 | Number | Document | What it explains |
