@@ -6,7 +6,7 @@ SwarmLink shows live positions, speed and LiDAR readings from real or simulated 
 
 ![Five robots running in the SwarmLink Local 2D simulation](documentation/images/dashboard-local-2d.png)
 
-See the [original live dashboard](documentation/images/dashboard-live-full.jpg) or read [Document 01](documentation/01-dashboard-overview.md).
+Read the [dashboard overview](documentation/01-dashboard-overview.md) to choose a data source and understand the readings.
 
 ## Open the dashboard
 
@@ -26,7 +26,7 @@ To add a physical robot, open **[SETUP NEW ROBOT.cmd](data-engineering/SETUP%20N
 
 | Number | Document | What it explains |
 | --- | --- | --- |
-| 01 | [Dashboard version 1](documentation/01-dashboard-overview.md) | A simple explanation of the dashboard and its scripts. |
+| 01 | [Dashboard overview](documentation/01-dashboard-overview.md) | Choose a data source, read the dashboard and export a run. |
 | 02 | [Live robot guide](documentation/02-live-robot-guide.md) | Starting, stopping, fresh sessions, and changing networks. |
 | 03 | [Robot setup](documentation/03-robot-setup.md) | Preparing each additional robot to send its data. |
 | 04 | [Data contract](documentation/04-data-contract.md) | Message fields, units, and validation rules. |

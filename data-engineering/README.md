@@ -4,7 +4,7 @@ A runnable local data plane and live dashboard for a fleet of **at least four ro
 
 The implementation and launcher live in `data-engineering/`. Project guides are in the repository's top-level [documentation folder](../documentation/README.md).
 
-For a simple explanation of the first version, read [Document 01](../documentation/01-dashboard-overview.md). All numbered guides are linked in the [root README](../README.md).
+[Document 01 - Dashboard overview](../documentation/01-dashboard-overview.md) explains how real robots, Local 2D and Gazebo send data to the dashboard. The [root README](../README.md) links to all numbered guides.
 
 **Real robot setup:** `robot-01` has been connected to the live pipeline over Selim's iPhone hotspot. Double-click **[Start Dashboard.exe](Start%20Dashboard.exe)** in this folder to start the live collector and open its page. Use the red **Shut down dashboard** button in the top bar to stop it. See [Document 02 - Live robot guide](../documentation/02-live-robot-guide.md) for details. The existing local credentials are in ignored `.runtime/robot-keys.json`. Demo and live storage remain separate.
 
@@ -76,7 +76,7 @@ flowchart LR
     G --> I[CSV / Parquet + gold KPI JSON]
 ```
 
-Python/FastAPI, SQLite, and a small HTML/Canvas frontend are implementation choices for this initial contribution, ready for team review. A broker or cloud service is not needed to run it. The data contract keeps a later MQTT/Kafka transport possible without forcing one into the first four-robot setup.
+FastAPI receives the data, SQLite stores it and the browser draws the charts. Everything runs locally without a cloud service.
 
 ## Connect the real robots
 
@@ -139,7 +139,7 @@ Node is optional and used for the dashboard syntax check; there is no frontend b
 ```text
 README.md                    project overview and numbered documentation links
 documentation/
-  01-dashboard-overview.md   simple explanation of the first dashboard version
+  01-dashboard-overview.md   dashboard views, readings and exports
   02-live-robot-guide.md     current deployment and everyday use
   03-robot-setup.md          setup for additional robots
   04-data-contract.md        event format and validation rules
