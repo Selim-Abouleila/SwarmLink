@@ -45,6 +45,7 @@ The collector streams live readings over WebSocket and serves CSV and Parquet do
 | 09 | [Run Gazebo with SwarmLink](documentation/09-run-gazebo.md) | Start five simulated robots and see them on the dashboard. |
 | 10 | [Read the simulation dashboard](documentation/10-simulation-dashboard.md) | Read the shared map and test what happens when a robot stops. |
 | 11 | [Run Local 2D](documentation/11-local-simulation.md) | Start a swarm on Windows, change its movement and test a crash. |
+| 12 | [Why we added Local 2D](documentation/12-why-local-2d.md) | What we can test on a laptop and when we need Gazebo or real robots. |
 
 ## Folder structure
 
