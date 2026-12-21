@@ -4,6 +4,8 @@ Robot 01 is a TurtleBot3 Burger running ROS 2 Jazzy, domain 30, with an LDS-01. 
 
 ## Start the collector on this PC
 
+Select **Real Life** to check physical readings. You can switch to [Local 2D](11-local-simulation.md) or [External Gazebo](09-run-gazebo.md) while the real robots keep sending data. The red button stops all collection and Local 2D.
+
 Double-click **Start Dashboard.exe** directly inside `data-engineering/`. It starts the collector in the background and opens http://127.0.0.1:8765 in the default browser. If the live collector is already running, it opens that instance instead of starting a duplicate. It uses the existing Python installation (preferring `.venv`), project dependencies, and provisioned keys; it is a launcher, not a bundled Python installer. Keep the executable in this folder.
 
 The red **Shut down dashboard** button in the page's top bar stops the PC collector cleanly and leaves a stopped message in open dashboard tabs. The robot and its sensor services keep running and buffer events until the collector is started again, subject to the configured outbox capacity. Shutdown control is available only through a localhost address on the collector PC; LAN clients can view telemetry but cannot stop the collector.

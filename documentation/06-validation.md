@@ -15,9 +15,29 @@ Verified locally on Windows with Python 3.11.2, and with one physical TurtleBot 
 - Fresh collector sessions clear all dashboard read models while preserving the offline archive and duplicate detection, including journal recovery before the reset boundary.
 - Session-scoped protocol metrics, API/WebSocket state and exports, and a second paired robot appearing without a pre-created dashboard card.
 
-From `data-engineering/`, run `python -m pytest -q` to obtain the current result. Check the dashboard syntax with `node --check swarmlink_data/static/app.mjs`. The API checks also verify the JavaScript MIME type for the dashboard module. The Rotate 180° control is checked in the live browser.
+Run both test suites from `data-engineering/` after the [Windows Python setup](../data-engineering/README.md).
 
-The current Python suite has 94 passing cases, including authenticated UDP discovery, replay/address tampering rejection, hotspot subnet derivation, explicit battery scaling, clock-offset handling, shutdown notification and archive preservation, fresh dashboard sessions, local control authorization, launcher reuse/startup errors, and the guided robot installer. Two deprecation warnings originate from the installed Uvicorn/WebSockets integration.
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests ../simulation/swarmlink_sim/tests
+node --check swarmlink_data/static/app.mjs
+```
+
+Two model checks need the [TurtleBot3 Burger model file](https://github.com/ROBOTIS-GIT/turtlebot3_simulations/blob/jazzy/turtlebot3_gazebo/models/turtlebot3_burger/model.sdf). If ROS cannot find it, set `TB3_MODEL_SDF` to the file path. Otherwise those checks skip.
+
+## Dashboard and simulation checks, 20–21 December 2026
+
+- All 168 Python tests passed with the Burger model file. Two warnings came from Uvicorn and WebSockets.
+- The Windows launcher opened all three feeds, reused the same session on a second launch and shut down cleanly. The physical robot keys stayed unchanged.
+- In Chrome, two tabs could watch different feeds. A pinned run kept its own readings. After a collector restart, Chrome reconnected and cleared the old counters.
+- We ran Local 2D with each fleet size from 2 to 8. Every fleet detected a crash and recovered. The seven runs recorded 7,300 events with no rejections, duplicates or sequence gaps.
+- The same run ID and robot ID worked on separate feeds. CSV and Parquet downloads showed which feed produced the data.
+- In a two-minute test, four physical-feed test senders ran alongside eight Gazebo test senders and four Local 2D robots. The feeds recorded 960, 3,840 and 2,837 events respectively. All sender queues emptied.
+- The crash example in [Document 08](08-swarm-simulation.md) switched leaders at 21.9 seconds and switched back at 40.1 seconds. The simulator counted zero collisions.
+- A 45-minute test with five Local 2D robots recorded 85,577 events and detected all five crashes. We found no duplicates, rejections or sequence gaps. The first timer fell 81 seconds behind during this test.
+- After the timer fix, a 20-minute run with four robots and a 15-second pause recorded 1,183 seconds of simulation. CSV and Parquet each contained all 26,116 events. Restarting cleared the dashboard. The saved metrics still matched.
+- A clean project copy ran eight robots without saved keys. It recorded 26,621 events, detected both crashes and reused its simulation keys after restart.
+
+The physical and Gazebo inputs used test messages in separate test folders. We still need a live Gazebo run and a new test with physical robots.
 
 ## Guided installer checks
 
@@ -45,7 +65,7 @@ After the session-reset change, a graceful stop and launcher restart changed the
 
 ## Browser verification
 
-Checked the running local dashboard in the Codex browser at desktop and 390px phone widths:
+Checked the dashboard at desktop and 390px phone widths.
 
 - Four robot cards and shared-frame synthetic trajectories update live.
 - Selecting Robot 03 changes the LiDAR/detail panel.

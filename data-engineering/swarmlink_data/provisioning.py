@@ -76,7 +76,9 @@ def known_robots(root):
     if not database.exists():
         return set()
     with sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True) as db:
-        return {row[0] for row in db.execute("SELECT DISTINCT robot_id FROM events WHERE source='ros2'")}
+        return {row[0] for row in db.execute("""
+            SELECT DISTINCT robot_id FROM events JOIN runs USING(run_id)
+            WHERE source='ros2' AND scenario!='gazebo-sim'""")}
 
 
 def last_agent_session(root, robot_id):
@@ -84,7 +86,10 @@ def last_agent_session(root, robot_id):
     if not database.exists():
         return None
     with sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True) as db:
-        row = db.execute("SELECT session_id FROM events WHERE robot_id=? AND source='ros2' ORDER BY received_at DESC,rowid DESC LIMIT 1", (robot_id,)).fetchone()
+        row = db.execute("""
+            SELECT session_id FROM events JOIN runs USING(run_id)
+            WHERE robot_id=? AND source='ros2' AND scenario!='gazebo-sim'
+            ORDER BY received_at DESC,events.rowid DESC LIMIT 1""", (robot_id,)).fetchone()
         return row[0] if row else None
 
 
@@ -178,7 +183,8 @@ def wait_for_robot(robot_id, run_id, timeout=1200, previous_session=None):
             with opener.open(endpoint, timeout=3) as response:
                 snapshot = json.load(response)
             robot = next((r for r in snapshot["robots"] if r["robot_id"] == robot_id), None)
-            if (snapshot.get("run_id") == run_id and robot and robot.get("source") == "ros2"
+            if (snapshot.get("environment") == "real" and snapshot.get("run_id") == run_id
+                    and robot and robot.get("source") == "ros2"
                     and robot.get("status") == "online" and robot.get("receipt_age_s", 99) < 6
                     and (previous_session is None or robot.get("session_id") != previous_session)):
                 connected_at = connected_at or time.monotonic()
@@ -266,12 +272,13 @@ def wizard(root):
     print("Wi-Fi: " + (ssid or "keep existing connection") + ". Installs required ROS packages and enables sensor/agent startup.")
     if ask("Start this setup?", "yes", ("yes", "no")) != "yes":
         return
+    # Confirm the collector has loaded physical keys before reserving an ID.
+    launch_dashboard(root, open_browser=True)
     folder = make_package(root, config)
     # Reserve before transferring: a failed or interrupted setup must not reuse this ID.
     registry[robot_id] = {"machine_id": config["machine_id"], "host": host, "job_id": config["job_id"],
                           "package": str(folder), "run_id": run_id, "status": "prepared"}
     write_json(registry_path, registry)
-    launch_dashboard(root, open_browser=True)
     previous_session = last_agent_session(root, robot_id)
     if mode == "1":
         print("\nTransferring the private package, then starting installation. SSH and sudo may ask for the robot password.")

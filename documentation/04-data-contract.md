@@ -19,7 +19,20 @@ The executable contract is `swarmlink_data/contracts.py`. Unknown fields are rej
 | `scenario`, `protocol`, `seed` | Run metadata; defaults `hardware`, `unreported`, and null seed |
 | `payload` | Kind-specific object |
 
-All events in a run must agree on scenario/protocol/seed and whether the run is simulated or physical. ROS and protocol producers can share a physical run. Set matching `--scenario` and `--protocol` on their producers. New experimental parameters require a new run ID; v1 does not yet model arbitrary configuration blobs.
+All events in a run must agree on the scenario, protocol, seed and clock. Set matching `--scenario` and `--protocol` on the producers. Use a new run ID when the setup changes.
+
+## Which feed owns an event?
+
+`source` tells us which program sent the event. The collector adds `environment` and `clock` to CSV, Parquet and the export manifest. Leave those two fields out of v1 requests and replay JSONL.
+
+| Environment | Where data enters | Source | Metric clock |
+| --- | --- | --- | --- |
+| `real` | `/api/events` with physical robot keys | `ros2` or `protocol` | `wall` |
+| `gazebo` | `/gazebo/api/events` with Gazebo keys and scenario `gazebo-sim` | `ros2` or `protocol` | `wall` |
+| `local` | Local 2D engine inside the dashboard | `simulation` | `simulation` |
+| `demo` | Separate demo collector | Built-in fixture uses `simulation` | Fixture uses `simulation` |
+
+Two feeds can both use `robot-01` and the same run ID. Their events, delivery counts and exports stay separate.
 
 Example physical telemetry:
 
@@ -71,7 +84,7 @@ Fault IDs identify a fault episode and must remain consistent across injection/d
 
 ## HTTP ingestion and acknowledgements
 
-`POST /api/events` accepts one event object or `{"events": [event, ...]}` (1–100 items, request at most 1 MiB).
+Both HTTP endpoints accept one event object or `{"events": [event, ...]}` (1–100 items, request at most 1 MiB).
 
 ```text
 Content-Type: application/json
@@ -79,7 +92,7 @@ X-Robot-ID: robot-01
 Authorization: Bearer <robot-01-token>
 ```
 
-The key authorizes only that producer's events, including every item in a batch. Live mode rejects simulation events. HTTP 401/403/413 rejects the request before journaling. HTTP 503 means persistence failed: keep the events and retry their same IDs. A successful request returns per-event results **after** journaling and materialization:
+The key authorizes one robot on one feed. Every item in a batch must match. HTTP 401/403/413 rejects the request before journaling. For HTTP 503, keep the events and retry with the same IDs. A successful request returns a result for each event after storage.
 
 ```json
 {"results":[{"receipt_id":"...","event_id":"...","status":"accepted","reason":null}]}
@@ -106,4 +119,4 @@ Malformed JSON itself is journaled and quarantined, but cannot always echo an ev
 | P95 event age | Collector wall-clock receipt time minus producer wall-clock observation time, over the last minute of arrivals. Negative differences are excluded, not represented as zero; the result is null without usable samples. Timestamps more than 100 ms ahead of receipt flag a clock mismatch. Includes queue delay; **not network RTT**. |
 | Ingestion rate | Accepted events across all runs in the last 10 seconds divided by 10. |
 
-Protocol metrics use `sim_time_s` for simulation events and `observed_at` for physical events. Collection wall time measures pipeline activity. Synchronize physical robot clocks before interpreting cross-robot latency. Compare like-for-like scenarios, seeds and protocols; this dashboard does not aggregate statistical confidence intervals across repeated runs.
+Local 2D uses `sim_time_s` for protocol delays. Pausing freezes this clock. Real Life and Gazebo use `observed_at`. Synchronize the computers before comparing their timestamps. Collection rates and freshness always use wall time, so a paused robot can appear stale.

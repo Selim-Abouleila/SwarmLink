@@ -207,7 +207,7 @@ def test_wifi_failure_stops_before_install_and_reports_actionable_step(package, 
 
 
 def test_success_requires_actual_live_telemetry(monkeypatch, capsys):
-    snapshot = {"run_id": "hotspot-live", "robots": [{"robot_id": "robot-02", "source": "ros2", "status": "online",
+    snapshot = {"environment": "real", "run_id": "hotspot-live", "robots": [{"robot_id": "robot-02", "source": "ros2", "status": "online",
         "receipt_age_s": 0, "payload": {"pose": {"x_m": 0}, "scan": {"ranges_m": []}, "battery_pct": 0}}]}
     class Opener:
         def open(self, *a, **k):
@@ -217,9 +217,11 @@ def test_success_requires_actual_live_telemetry(monkeypatch, capsys):
     assert "SUCCESS" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("status,pose", [("stale", {"x_m": 0}), ("online", None)])
-def test_stale_or_missing_sensor_data_is_not_reported_as_success(status, pose, monkeypatch, capsys):
-    snapshot = {"run_id": "hotspot-live", "robots": [{"robot_id": "robot-02", "source": "ros2", "status": status,
+@pytest.mark.parametrize("environment,status,pose", [
+    ("real", "stale", {"x_m": 0}), ("real", "online", None), ("gazebo", "online", {"x_m": 0}),
+])
+def test_setup_requires_fresh_physical_sensor_data(environment, status, pose, monkeypatch, capsys):
+    snapshot = {"environment": environment, "run_id": "hotspot-live", "robots": [{"robot_id": "robot-02", "source": "ros2", "status": status,
         "receipt_age_s": 0, "payload": {"pose": pose, "scan": {"ranges_m": []}, "battery_pct": 50}}]}
     class Opener:
         def open(self, *a, **k):

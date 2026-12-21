@@ -4,6 +4,8 @@ Double-click **[SETUP NEW ROBOT.cmd](../data-engineering/SETUP%20NEW%20ROBOT.cmd
 
 The script supports **TurtleBot3 with 64-bit Ubuntu 24.04 and ROS 2 Jazzy**. It can install missing ROS packages. Ubuntu, the Linux account, the OpenCR firmware, and the robot's wiring must already work.
 
+If you started the dashboard before pairing your first physical robot, shut it down first. The wizard opens it again with the new keys. Check **Real Life** for readings. Simulated robots use separate keys and do not take up physical robot IDs.
+
 ## What you need
 
 - A Windows laptop that can already run the SwarmLink dashboard.

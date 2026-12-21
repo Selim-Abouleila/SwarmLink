@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="dark">
   <title>SwarmLink · Fleet observatory</title>
   <link rel="icon" type="image/png" href="/static/swarmlink-logo.png">
-  <link rel="stylesheet" href="/static/styles.css?v=session-2">
-  <script type="module" src="/static/app.mjs?v=session-2"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=feeds-1">
+  <script type="module" src="/static/app.mjs?v=feeds-1"></script>
 </head>
 <body>
   <aside class="rail" aria-label="Navigation">
@@ -25,10 +25,76 @@
     <main id="overview">
       <section class="page-heading">
         <div><div class="eyebrow">OPERATIONS / TELEMETRY</div><h1>Every robot. One view<span>.</span></h1><p>Live fleet signals, traceable events, and experiment evidence.</p></div>
-        <div class="run-controls"><label for="run-select">EXPERIMENT</label><div class="control-row"><select id="run-select"><option value="">Latest run</option></select><div class="export-wrap"><button id="export-toggle" class="button" aria-expanded="false" aria-controls="export-menu"><svg viewBox="0 0 20 20"><path d="M10 3v10m-4-4 4 4 4-4M4 13v4h12v-4"/></svg>Export</button><div id="export-menu" class="export-menu" hidden><button data-format="csv">Download CSV</button><button data-format="parquet">Download Parquet</button></div></div></div></div>
+        <div class="view-controls">
+          <div id="source-controls" hidden>
+            <span class="control-label" id="source-label">Data source</span>
+            <div class="segments" role="group" aria-labelledby="source-label">
+              <button id="source-real" aria-pressed="false">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="8" r="1.5"/><path d="M10 10v7M6 4a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M3 2a9 9 0 0 0 0 12M17 2a9 9 0 0 1 0 12"/></svg>
+                Real Life
+              </button>
+              <button id="source-simulation" aria-pressed="false">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 1 8 4.5v9L10 19l-8-4.5v-9zM2 5.5l8 4.5 8-4.5M10 10v9"/></svg>
+                Simulation
+              </button>
+            </div>
+          </div>
+          <div class="run-controls">
+            <label for="run-select">EXPERIMENT</label>
+            <div class="control-row">
+              <select id="run-select" disabled><option value="">Latest run</option></select>
+              <div class="export-wrap">
+                <button id="export-toggle" class="button" aria-expanded="false" aria-controls="export-menu" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m-4-4 4 4 4-4M4 13v4h12v-4"/></svg>Export</button>
+                <div id="export-menu" class="export-menu" hidden>
+                  <button data-format="csv">Download CSV</button>
+                  <button data-format="parquet">Download Parquet</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
-      <div id="mode-banner" class="mode-banner"><div><span class="mode-tag" id="mode-tag">WAITING</span><span id="mode-description">Connecting to the local collector…</span></div><div id="demo-controls" hidden><button id="pause-button">Pause feed</button><span class="control-divider"></span><button id="interrupt-button">Test a 12s dropout <span>↗</span></button></div></div>
+      <div id="mode-banner" class="mode-banner">
+        <div id="engine-controls" class="segments" role="group" aria-label="Simulation engine" hidden>
+          <button id="engine-local" aria-pressed="false">Local 2D</button>
+          <button id="engine-gazebo" aria-pressed="false">External Gazebo</button>
+        </div>
+        <div class="feed-info">
+          <span class="mode-tag" id="mode-tag" role="status">WAITING</span>
+          <span id="mode-description">Connecting to the local collector…</span>
+        </div>
+        <button id="latest-button" hidden>Return to latest</button>
+        <div id="demo-controls" hidden><button id="pause-button">Pause feed</button><span class="control-divider"></span><button id="interrupt-button">Test a 12s dropout <span>↗</span></button></div>
+      </div>
+      <section id="sim-controls" aria-label="Local 2D controls" hidden>
+        <div class="sim-group">
+          <label>Robots
+            <select id="sim-count" disabled>
+              <option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option>
+            </select>
+          </label>
+          <label>Movement
+            <select id="sim-mode" disabled>
+              <option value="patrol">Patrol</option><option value="gather">Gather</option><option value="scatter">Scatter</option>
+            </select>
+          </label>
+          <div class="sim-buttons">
+            <button id="sim-start" class="button" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 3 12 7-12 7z"/></svg>Start</button>
+            <button id="sim-pause" class="button" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3v14m8-14v14"/></svg><span>Pause</span></button>
+            <button id="sim-stop" class="button" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="1"/></svg>Stop</button>
+          </div>
+        </div>
+        <div class="sim-group">
+          <label>Fault injection<select id="sim-target" disabled></select></label>
+          <div class="sim-buttons">
+            <button id="sim-crash" class="button" disabled>Crash</button>
+            <button id="sim-recover" class="button" disabled>Recover</button>
+          </div>
+        </div>
+        <p id="sim-hint" hidden></p>
+      </section>
       <div id="toast" class="toast" role="status" hidden></div>
+      <div id="readings" hidden>
       <section class="metrics" aria-label="Fleet summary">
         <article class="metric"><div class="metric-label">ROBOTS ONLINE <span class="tiny-dot green"></span></div><div class="metric-value" id="online-count">— <small>/ —</small></div><div class="metric-caption" id="online-caption">Awaiting telemetry</div></article>
         <article class="metric"><div class="metric-label">INGESTION RATE <span class="metric-symbol">↗</span></div><div class="metric-value"><span id="event-rate">—</span><small>events/s</small></div><div class="metric-caption">Accepted events · last 10 seconds</div></article>
@@ -36,7 +102,7 @@
         <article class="metric"><div class="metric-label">SESSION EVENTS <span class="metric-symbol">▤</span></div><div class="metric-value" id="retained-count">—</div><div class="metric-caption">Unique events · since collector start</div></article>
       </section>
       <section class="workspace-grid">
-        <article class="panel map-panel"><div class="panel-heading"><div><h2>Fleet position</h2><p id="map-description">Waiting for odometry</p></div><span class="subtle-badge">METERS</span></div><div class="map-wrap"><canvas id="map-canvas" aria-label="Robot trajectories in their coordinate frame" role="img"></canvas><div class="map-key"><span class="tiny-dot green"></span><span id="map-key">Position + recent trajectory</span></div><span id="map-axis" class="map-axis">Y ↑ &nbsp; X →</span></div><div class="panel-foot map-foot"><span id="frame-note">Independent odometry frames are never overlaid.</span><button id="heading-toggle" class="heading-toggle" type="button" aria-pressed="false" hidden>Rotate 180°</button><span id="pose-count">— poses</span></div></article>
+        <article class="panel map-panel"><div class="panel-heading"><div><h2>Fleet position</h2><p id="map-description">Waiting for odometry</p></div><span class="subtle-badge">METERS</span></div><div class="map-wrap"><canvas id="map-canvas" aria-label="Robot trajectories in their coordinate frame" role="img"></canvas><div class="map-key"><span class="tiny-dot green"></span><span id="map-key">Position + recent trajectory</span></div><span id="map-axis" class="map-axis">Y ↑ &nbsp; X →</span></div><div class="panel-foot map-foot"><span id="frame-note">Independent odometry frames are never overlaid.</span><button id="scan-toggle" class="heading-toggle" type="button" aria-pressed="true" hidden>LiDAR: all robots</button><button id="heading-toggle" class="heading-toggle" type="button" aria-pressed="false" hidden>Rotate 180°</button><span id="pose-count">— poses</span></div></article>
         <article class="panel fleet-panel"><div class="panel-heading"><div><h2>The fleet</h2><p>Select a robot to inspect its signals</p></div><span class="count-badge" id="fleet-size">04</span></div><div id="robot-list" class="robot-list"></div><div class="panel-foot"><span><span class="tiny-dot green"></span> Fresh ≤ 6s</span><span><span class="tiny-dot amber"></span> Stale &gt; 6s</span></div></article>
       </section>
       <section class="detail-grid">
@@ -44,11 +110,27 @@
         <article class="panel chart-panel"><div class="panel-heading"><div><h2>Motion over time</h2><p>Linear speed · latest 120 samples per robot</p></div><span class="subtle-badge">m/s</span></div><div class="chart-wrap"><canvas id="speed-canvas" role="img" aria-label="Recent speed history for each robot"></canvas></div><div id="chart-legend" class="panel-foot chart-legend"></div></article>
       </section>
       <section class="data-grid" id="data-quality">
-        <article class="panel"><div class="panel-heading"><div><h2>Event stream</h2><p>Recent accepted events in the selected experiment</p></div><span class="subtle-badge" id="stream-label">LIVE</span></div><div class="table-scroll"><table class="events-table"><thead><tr><th>COLLECTED</th><th>ROBOT</th><th>EVENT</th><th>SEQUENCE</th><th>SOURCE</th></tr></thead><tbody id="event-rows"><tr><td colspan="5" class="empty-cell">No events yet</td></tr></tbody></table></div></article>
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Event stream</h2>
+              <label id="change-filter" hidden><input type="checkbox" id="changes-only"> Only decisions and faults</label>
+              <p id="event-caption">Recent accepted events in the selected experiment</p>
+            </div>
+            <span class="subtle-badge" id="stream-label">LIVE</span>
+          </div>
+          <div class="table-scroll">
+            <table class="events-table">
+              <thead><tr><th>COLLECTED</th><th>ROBOT</th><th>EVENT</th><th>SEQUENCE</th><th>SOURCE</th></tr></thead>
+              <tbody id="event-rows"><tr><td colspan="5" class="empty-cell">No events yet</td></tr></tbody>
+            </table>
+          </div>
+        </article>
         <article class="panel quality-panel"><div class="panel-heading"><div><h2>Pipeline health</h2><p>Every receipt has an outcome</p></div><span class="quality-icon">✓</span></div><div class="quality-body"><div class="quality-bar" aria-hidden="true"><span id="quality-accepted"></span><span id="quality-duplicate"></span><span id="quality-rejected"></span></div><div class="quality-row"><span><i class="tiny-dot green"></i> Accepted</span><strong id="quality-accepted-count">0</strong></div><div class="quality-row"><span><i class="tiny-dot blue"></i> Duplicate retries</span><strong id="quality-duplicate-count">0</strong></div><div class="quality-row"><span><i class="tiny-dot red"></i> Quarantined</span><strong id="quality-rejected-count">0</strong></div><div class="quality-divider"></div><div class="quality-row"><span>Sequence gaps <small>selected run</small></span><strong id="gap-count">0</strong></div><p class="quality-note">Gaps can close when buffered events arrive. A stale signal indicates missing telemetry, not a proven robot failure.</p><details id="quarantine-details"><summary>Inspect rejected receipts</summary><div id="quarantine-list">No rejected receipts.</div></details></div></article>
       </section>
-      <section class="panel experiment-panel" id="experiments"><div class="panel-heading"><div><h2>Experiment evidence</h2><p>Delivery and fault timings from explicit protocol events. Missing evidence stays blank.</p></div><span class="subtle-badge">PER RUN</span></div><div class="table-scroll"><table><thead><tr><th>EXPERIMENT / SCENARIO</th><th>PROTOCOL</th><th>DELIVERED</th><th>MEAN LATENCY</th><th>FAULTS DETECTED</th><th>DETECTION TIME</th><th>RECOVERY TIME</th></tr></thead><tbody id="comparison-rows"><tr><td colspan="7" class="empty-cell">No experiment events yet</td></tr></tbody></table></div><div class="panel-foot"><span>Simulation uses simulation time. Physical measurements require synchronized robot clocks.</span><span>Schema v1</span></div></section>
-      <footer><span><span class="footer-mark">S</span> SWARMLINK <span class="footer-separator">/</span> DATA ENGINEERING</span><span id="last-update">Awaiting first snapshot</span><span>Read-only observability <span class="tiny-dot green"></span></span></footer>
+      <section class="panel experiment-panel" id="experiments"><div class="panel-heading"><div><h2>Experiment evidence</h2><p>Delivery and fault timings from explicit protocol events. Missing evidence stays blank.</p></div><span class="subtle-badge">PER RUN</span></div><div class="table-scroll"><table><thead><tr><th>EXPERIMENT / SCENARIO</th><th>PROTOCOL</th><th>DELIVERED</th><th>MEAN LATENCY</th><th>FAULTS DETECTED</th><th>DETECTION TIME</th><th>RECOVERY TIME</th></tr></thead><tbody id="comparison-rows"><tr><td colspan="7" class="empty-cell">No experiment events yet</td></tr></tbody></table></div><div class="panel-foot"><span id="clock-note"></span><span>Schema v1</span></div></section>
+      </div>
+      <footer><span><span class="footer-mark">S</span> SWARMLINK <span class="footer-separator">/</span> DATA ENGINEERING</span><span id="last-update">Awaiting first snapshot</span><span>Physical robots are read-only <span class="tiny-dot green"></span></span></footer>
     </main>
   </div>
 </body>

@@ -12,11 +12,11 @@ Enable Personal Hotspot on the iPhone and connect **both the PC and all four rob
 
 On the PC, use `ipconfig` to identify the hotspot adapter's IPv4 address. The agent's `--collector` is the **PC address**, not the robot's address. Do not hard-code the earlier `172.20.10.x` addresses without checking them again.
 
-Set up the host environment using the [data engineering README](../data-engineering/README.md), and run laptop commands from `data-engineering/`. Generate four robot keys only on a fresh installation, then start live mode. On the existing PC the keys are already provisioned; use `scripts/start-live.ps1`:
+Follow the [Windows Python setup](../data-engineering/README.md#start-the-dashboard) and run these commands from `data-engineering/`. Generate keys only on a new laptop. If you already have keys, run `.\scripts\start-live.ps1` instead.
 
 ```powershell
-python -m swarmlink_data keys --robots 4 --output .runtime/robot-keys.json
-python -m swarmlink_data serve --host 0.0.0.0 --port 8765 --keys .runtime/robot-keys.json --robots 1
+.\.venv\Scripts\python.exe -m swarmlink_data keys --robots 4 --output .runtime/robot-keys.json
+.\.venv\Scripts\python.exe -m swarmlink_data serve --host 0.0.0.0 --port 8765 --keys .runtime/robot-keys.json --robots 1 --with-simulation
 ```
 
 On a robot, replace the example address and check the HTTP route:
@@ -25,7 +25,7 @@ On a robot, replace the example address and check the HTTP route:
 curl --max-time 5 http://PC_HOTSPOT_IP:8765/api/health
 ```
 
-Expected response includes `"status":"ok"` and `"mode":"live"`. If it fails, check the PC's listening address, hotspot client reachability, and a narrowly scoped Windows firewall allowance for this Python server/TCP 8765. Do not disable the firewall. If the hotspot isolates clients, use a lab router or a suitable private VPN; internet access alone does not prove robot-to-PC reachability.
+Look for `"status":"ok"` and `"real":true` under `environments`. If `real` is false, check the robot keys and restart the dashboard. If the request times out, check the laptop IP, hotspot settings and Windows firewall rule for TCP 8765. Keep the firewall enabled.
 
 The iPhone carries the local connection; no cloud account is required. The collector must remain running and reachable for live updates. Outages are buffered on each robot.
 
